@@ -1,6 +1,61 @@
-// 역할 선택 이후 나타나는 메인 홈 화면입니다.
-// 앱의 주요 기능으로 이동할 수 있는 메뉴를 제공합니다.
+import 'package:flutter/material.dart';
+import '../constants/app_constants.dart';
 
-// TODO: 앱의 주요 기능을 확인할 수 있는 홈 UI를 구성합니다.
-// TODO: 상품 페이지, 주문 관련 페이지 등의 이동 버튼을 배치합니다.
-// TODO: 선택한 역할에 따라 화면 구성이나 기능을 구분할 수 있도록 합니다.
+// 구매자와 판매자의 메인 화면을 관리하는 파일입니다.
+// 역할 선택 화면에서 전달받은 역할에 따라 화면을 구분합니다.
+
+class HomeScreen extends StatelessWidget {
+  // 현재 선택한 사용자 역할
+  final String role;
+
+  // 사용자 역할을 전달받는 생성자
+  const HomeScreen({
+    super.key,
+    required this.role,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // 사용자 역할에 따라 화면 제목을 결정합니다.
+    final bool isBuyer = role == AppConstants.buyerRole;
+
+    final String screenTitle = isBuyer ? '구매자 홈' : '판매자 홈';
+
+    return Scaffold(
+      // 화면 상단 제목
+      appBar: AppBar(
+        title: Text(screenTitle),
+        centerTitle: true,
+      ),
+
+      // 화면 본문
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // 선택한 역할에 따른 안내 문구
+            Text(
+              isBuyer
+                  ? '구매자 화면입니다.'
+                  : '판매자 화면입니다.',
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            // 현재 선택한 역할 표시
+            Text(
+              '현재 역할: $role',
+              style: const TextStyle(
+                fontSize: 16,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

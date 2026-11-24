@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'screens/01_role_select_screen.dart';
 // 앱의 첫 실행 지점입니다.
 // runApp()을 통해 Flutter 앱의 최상위 위젯을 실행합니다.
 void main() {
@@ -18,10 +19,13 @@ class MyApp extends StatelessWidget {
       // 앱 이름을 지정합니다.
       title: '도토리 공방',
 
+      // 디버그 표시 제거
+      debugShowCheckedModeBanner: false,
+
       // 앱 실행 시 가장 먼저 표시할 화면을 연결하는 부분입니다.
       // 추후 screens 폴더의 역할 선택 화면 위젯을 연결할 예정입니다.
-      // 현재는 화면 구현 및 클래스명이 정해지지 않았으므로 임시 위젯을 사용합니다.
-      home: const Scaffold(),
+      // 앱의 첫 화면 설정
+      home: const RoleSelectScreen(),
     );
   }
 }
