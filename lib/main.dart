@@ -29,3 +29,9 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+
+// Firebase 초기화
+// 앱이 실행되기 전에 Firebase 프로젝트와 연결합니다.
+//
+// Firebase 서비스를 사용하기 위해 필요한 초기화 작업을 수행하며,
+// 초기화가 완료된 후 앱을 실행합니다.
