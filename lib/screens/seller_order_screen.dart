@@ -1,7 +1,10 @@
-// 판매자가 구매자의 주문을 확인하고 관리하는 화면입니다.
-// 접수된 주문을 확인하고 제작 진행 상태를 변경할 수 있도록 합니다.
+import 'package:flutter/material.dart';
 
-// TODO: 판매자가 관리할 주문 목록을 표시합니다.
-// TODO: 주문 상세 정보를 확인할 수 있도록 구성합니다.
-// TODO: 주문 상태를 변경하는 기능을 구현합니다.
-// TODO: 변경된 주문 상태가 AppMemory에 반영되도록 합니다.
+import '../notion_ui/screens/f01_screen.dart';
+
+class SellerOrderScreen extends StatelessWidget {
+  const SellerOrderScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => const F01Screen();
+}

@@ -1,6 +1,17 @@
-// 구매자가 주문 제작 및 배송 진행 상황을 확인하는 화면입니다.
-// 주문이 현재 어느 단계에 있는지 확인할 수 있도록 합니다.
+import 'package:flutter/material.dart';
 
-// TODO: 주문 진행 단계 및 현재 상태를 표시합니다.
-// TODO: 단계별 진행 상태 UI를 구성합니다.
-// TODO: 주문 데이터와 연결하여 진행 상황이 반영되도록 합니다.
+import '../notion_ui/screens/e10_screen.dart';
+import '../notion_ui/screens/e17_screen.dart';
+import '../notion_ui/widgets/ui_kit.dart';
+
+class OrderProgressScreen extends StatelessWidget {
+  const OrderProgressScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (preview.product == '일반 도장') {
+      return const E17Screen();
+    }
+    return const E10Screen();
+  }
+}

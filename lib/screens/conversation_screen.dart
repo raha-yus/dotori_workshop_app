@@ -1,7 +1,21 @@
-// 구매자와 판매자가 주문 관련 내용을 소통하는 대화 화면입니다.
-// 메시지를 작성하고 상대방이 보낸 메시지를 확인할 수 있도록 합니다.
+import 'package:flutter/material.dart';
 
-// TODO: 기존 메시지를 화면에 표시합니다.
-// TODO: 메시지 입력 및 전송 기능을 구현합니다.
-// TODO: Message 모델과 AppMemory를 연결합니다.
-// TODO: 전송된 메시지가 화면에 반영되도록 합니다.
+import '../notion_ui/screens/e05_screen.dart';
+import '../notion_ui/screens/e17_screen.dart';
+import '../notion_ui/screens/f02_screen.dart';
+import '../notion_ui/widgets/ui_kit.dart';
+
+class ConversationScreen extends StatelessWidget {
+  const ConversationScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (preview.role == '판매자') {
+      return const F02Screen();
+    }
+    if (preview.product == '일반 도장') {
+      return const E17Screen();
+    }
+    return const E05Screen();
+  }
+}

@@ -1,7 +1,10 @@
-// 판매자가 전달한 디자인 시안을 확인하고 승인하는 화면입니다.
-// 구매자가 디자인 제안을 검토하고 승인 여부를 결정할 수 있도록 합니다.
+import 'package:flutter/material.dart';
 
-// TODO: 전달된 디자인 시안 정보를 표시합니다.
-// TODO: 디자인 파일과 설명을 확인할 수 있도록 구성합니다.
-// TODO: 구매자의 승인 또는 검토 결과를 반영합니다.
-// TODO: Proposal 모델 및 AppMemory와 연결합니다.
+import '../notion_ui/screens/e05_screen.dart';
+
+class ProposalScreen extends StatelessWidget {
+  const ProposalScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => const E05Screen();
+}
