@@ -1,3 +1,4 @@
+
 import '../models/order.dart';
 import '../models/message.dart';
 import '../models/proposal.dart';
@@ -34,7 +35,7 @@ class AppMemory {
 
   // 전체 주문 데이터 조회
   static List<Order> getOrders() {
-    return orders;
+    return List.unmodifiable(orders);
   }
 
   // 주문 ID를 이용한 주문 조회
@@ -47,40 +48,66 @@ class AppMemory {
     return null;
   }
 
+  // 구매자 ID를 이용한 주문 조회
+  static List<Order> getOrdersByBuyerId(String buyerId) {
+    return orders
+        .where((order) => order.buyerId == buyerId)
+        .toList();
+  }
+
+  // 판매자 ID를 이용한 주문 조회
+  static List<Order> getOrdersBySellerId(String sellerId) {
+    return orders
+        .where((order) => order.sellerId == sellerId)
+        .toList();
+  }
+
   // 주문 상태 수정 및 변경 이력 저장
-  static void updateOrderStatus(
+  static bool updateOrderStatus(
     String orderId,
     String status, {
     String changedBy = 'system',
+    String description = '',
   }) {
-    for (final order in orders) {
-      if (order.orderId == orderId) {
-        // 기존 상태와 변경할 상태가 같은 경우 기록하지 않습니다.
-        if (order.status == status) {
-          return;
-        }
+    final index = orders.indexWhere(
+      (order) => order.orderId == orderId,
+    );
 
-        // 변경 전 상태 저장
-        final previousStatus = order.status;
-
-        // 주문 상태 변경
-        order.status = status;
-
-        // 상태 변경 이력 추가
-        addStatusHistory(
-          StatusHistory(
-            historyId: DateTime.now().microsecondsSinceEpoch.toString(),
-            orderId: orderId,
-            previousStatus: previousStatus,
-            newStatus: status,
-            changedBy: changedBy,
-            changedAt: DateTime.now(),
-          ),
-        );
-
-        break;
-      }
+    // 주문이 존재하지 않으면 변경하지 않습니다.
+    if (index == -1) {
+      return false;
     }
+
+    final order = orders[index];
+
+    // 기존 상태와 변경할 상태가 같은 경우 기록하지 않습니다.
+    if (order.status == status) {
+      return false;
+    }
+
+    // 변경 전 상태 저장
+    final previousStatus = order.status;
+
+    // copyWith()를 이용하여 새로운 주문 객체 생성
+    orders[index] = order.copyWith(status: status);
+
+    // 상태 변경 시간
+    final changedAt = DateTime.now();
+
+    // 상태 변경 이력 추가
+    addStatusHistory(
+      StatusHistory(
+        historyId: changedAt.microsecondsSinceEpoch.toString(),
+        orderId: orderId,
+        previousStatus: previousStatus,
+        newStatus: status,
+        changedBy: changedBy,
+        changedAt: changedAt,
+        description: description,
+      ),
+    );
+
+    return true;
   }
 
   // 메시지 데이터 추가
@@ -90,14 +117,28 @@ class AppMemory {
 
   // 전체 메시지 데이터 조회
   static List<Message> getMessages() {
-    return messages;
+    return List.unmodifiable(messages);
+  }
+
+  // 주문 ID를 이용한 메시지 조회
+  static List<Message> getMessagesByOrderId(String orderId) {
+    return messages
+        .where((message) => message.orderId == orderId)
+        .toList();
   }
 
   // 메시지 데이터 수정
-  static void updateMessage(int index, Message message) {
-    if (index >= 0 && index < messages.length) {
-      messages[index] = message;
+  static bool updateMessage(String messageId, Message message) {
+    final index = messages.indexWhere(
+      (item) => item.messageId == messageId,
+    );
+
+    if (index == -1) {
+      return false;
     }
+
+    messages[index] = message;
+    return true;
   }
 
   // 디자인 제안 데이터 추가
@@ -107,14 +148,14 @@ class AppMemory {
 
   // 전체 디자인 제안 데이터 조회
   static List<Proposal> getProposals() {
-    return proposals;
+    return List.unmodifiable(proposals);
   }
 
-  // 디자인 제안 승인 상태 수정
-  static void updateProposalApproval(int index, bool isApproved) {
-    if (index >= 0 && index < proposals.length) {
-      proposals[index].isApproved = isApproved;
-    }
+  // 주문 ID를 이용한 디자인 제안 조회
+  static List<Proposal> getProposalsByOrderId(String orderId) {
+    return proposals
+        .where((proposal) => proposal.orderId == orderId)
+        .toList();
   }
 
   // 첨부 자료 데이터 추가
@@ -124,7 +165,7 @@ class AppMemory {
 
   // 전체 첨부 자료 데이터 조회
   static List<Attachment> getAttachments() {
-    return attachments;
+    return List.unmodifiable(attachments);
   }
 
   // 주문 ID를 이용한 첨부 자료 조회
@@ -141,7 +182,7 @@ class AppMemory {
 
   // 전체 승인 기록 조회
   static List<Approval> getApprovals() {
-    return approvals;
+    return List.unmodifiable(approvals);
   }
 
   // 주문 ID를 이용한 승인 기록 조회
@@ -158,13 +199,25 @@ class AppMemory {
 
   // 전체 주문 상태 변경 이력 조회
   static List<StatusHistory> getStatusHistories() {
-    return statusHistories;
+    return List.unmodifiable(statusHistories);
   }
 
   // 주문 ID를 이용한 상태 변경 이력 조회
-  static List<StatusHistory> getStatusHistoriesByOrderId(String orderId) {
+  static List<StatusHistory> getStatusHistoriesByOrderId(
+    String orderId,
+  ) {
     return statusHistories
         .where((history) => history.orderId == orderId)
         .toList();
+  }
+
+  // 모든 임시 데이터 초기화
+  static void clearAll() {
+    orders.clear();
+    messages.clear();
+    proposals.clear();
+    attachments.clear();
+    approvals.clear();
+    statusHistories.clear();
   }
 }
