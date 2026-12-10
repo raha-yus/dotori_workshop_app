@@ -1,0 +1,623 @@
+[
+  {
+    "id": "A01",
+    "group": "시작·공통",
+    "title": "시작하기",
+    "action": "체험 시작",
+    "desc": "최초 진입. 모의 체험과 기록 초기화 조건을 안내한다.",
+    "mode": "page",
+    "dart_file": "lib/screens/a01_screen.dart"
+  },
+  {
+    "id": "A02",
+    "group": "시작·공통",
+    "title": "역할 선택",
+    "action": "",
+    "desc": "테스트 역할을 선택한다. 실제 인증 아님.",
+    "mode": "page",
+    "dart_file": "lib/screens/a02_screen.dart"
+  },
+  {
+    "id": "A03",
+    "group": "시작·공통",
+    "title": "가입 폼 체험",
+    "action": "입력 확인",
+    "desc": "기획서 11절의 가입 폼 검증용 화면. 계정 생성 없음.",
+    "mode": "page",
+    "dart_file": "lib/screens/a03_screen.dart"
+  },
+  {
+    "id": "A04",
+    "group": "시작·공통",
+    "title": "마이",
+    "action": "",
+    "desc": "내 주문·역할 전환·체험 안내 진입점.",
+    "mode": "page",
+    "dart_file": "lib/screens/a04_screen.dart"
+  },
+  {
+    "id": "A05",
+    "group": "시작·공통",
+    "title": "역할 전환",
+    "action": "",
+    "desc": "역할 전환을 명확히 보여주는 추가 확인창.",
+    "mode": "dialog",
+    "dart_file": "lib/screens/a05_screen.dart"
+  },
+  {
+    "id": "B01",
+    "group": "상품·옵션",
+    "title": "홈",
+    "action": "",
+    "desc": "기존 로고가 중심. 공방 그림은 홈 배너 1곳만 사용.",
+    "mode": "page",
+    "dart_file": "lib/screens/b01_screen.dart"
+  },
+  {
+    "id": "B02",
+    "group": "상품·옵션",
+    "title": "상품",
+    "action": "",
+    "desc": "3상품 목록. 상품 사진 미확정은 명시적 자리표시자 사용.",
+    "mode": "page",
+    "dart_file": "lib/screens/b02_screen.dart"
+  },
+  {
+    "id": "B03",
+    "group": "상품·옵션",
+    "title": "일반 도장",
+    "action": "구매하기",
+    "desc": "상품별 상세 페이지. 할인·리뷰·포인트·장바구니는 추가하지 않는다.",
+    "mode": "page",
+    "dart_file": "lib/screens/b03_screen.dart"
+  },
+  {
+    "id": "B04",
+    "group": "상품·옵션",
+    "title": "그림 맞춤 도장",
+    "action": "구매하기",
+    "desc": "상품별 상세 페이지. 할인·리뷰·포인트·장바구니는 추가하지 않는다.",
+    "mode": "page",
+    "dart_file": "lib/screens/b04_screen.dart"
+  },
+  {
+    "id": "B05",
+    "group": "상품·옵션",
+    "title": "전체 DIY 맞춤 도장",
+    "action": "구매하기",
+    "desc": "상품별 상세 페이지. 할인·리뷰·포인트·장바구니는 추가하지 않는다.",
+    "mode": "page",
+    "dart_file": "lib/screens/b05_screen.dart"
+  },
+  {
+    "id": "B06",
+    "group": "상품·옵션",
+    "title": "DIY 제작 기준",
+    "action": "",
+    "desc": "추가 안내 화면. 미확정 소재·색상·기간은 약속하지 않는다.",
+    "mode": "page",
+    "dart_file": "lib/screens/b06_screen.dart"
+  },
+  {
+    "id": "B07",
+    "group": "상품·옵션",
+    "title": "일반 도장 옵션",
+    "action": "주문 정보 입력",
+    "desc": "아래에서 열리는 옵션창. 금액은 배송비 포함·잉크 미포함.",
+    "mode": "sheet",
+    "dart_file": "lib/screens/b07_screen.dart"
+  },
+  {
+    "id": "B08",
+    "group": "상품·옵션",
+    "title": "그림 맞춤 옵션",
+    "action": "주문 정보 입력",
+    "desc": "아래에서 열리는 옵션창. 금액은 배송비 포함·잉크 미포함.",
+    "mode": "sheet",
+    "dart_file": "lib/screens/b08_screen.dart"
+  },
+  {
+    "id": "B09",
+    "group": "상품·옵션",
+    "title": "전체 DIY 옵션",
+    "action": "주문 정보 입력",
+    "desc": "아래에서 열리는 옵션창. 금액은 배송비 포함·잉크 미포함.",
+    "mode": "sheet",
+    "dart_file": "lib/screens/b09_screen.dart"
+  },
+  {
+    "id": "B10",
+    "group": "상품·옵션",
+    "title": "옵션 목록 펼침",
+    "action": "",
+    "desc": "옵션 펼침 상태. 단일 선택 후 접힌 항목 오른쪽에 값 표시.",
+    "mode": "sheet",
+    "dart_file": "lib/screens/b10_screen.dart"
+  },
+  {
+    "id": "B11",
+    "group": "상품·옵션",
+    "title": "필수 옵션 확인",
+    "action": "선택을 완료해주세요",
+    "desc": "필수 선택 누락 시 결제 이동 차단.",
+    "mode": "sheet",
+    "dart_file": "lib/screens/b11_screen.dart"
+  },
+  {
+    "id": "C01",
+    "group": "주문·결제",
+    "title": "주문 정보",
+    "action": "모의 결제 확인",
+    "desc": "단일 상품·수량 1·단일 배송지. 주소검색 API 없음.",
+    "mode": "page",
+    "dart_file": "lib/screens/c01_screen.dart"
+  },
+  {
+    "id": "C02",
+    "group": "주문·결제",
+    "title": "입력값 확인",
+    "action": "다시 확인하기",
+    "desc": "필수값 오류와 보존되는 입력값을 함께 표시.",
+    "mode": "page",
+    "dart_file": "lib/screens/c02_screen.dart"
+  },
+  {
+    "id": "C03",
+    "group": "주문·결제",
+    "title": "모의 결제",
+    "action": "22,000원 모의 결제",
+    "desc": "개발용 성공/실패 선택. 실제 결제 수단 입력 없음.",
+    "mode": "page",
+    "dart_file": "lib/screens/c03_screen.dart"
+  },
+  {
+    "id": "C04",
+    "group": "주문·결제",
+    "title": "결제 처리 중",
+    "action": "",
+    "desc": "처리 중 버튼 비활성화·중복 주문 방지 상태.",
+    "mode": "page",
+    "dart_file": "lib/screens/c04_screen.dart"
+  },
+  {
+    "id": "C05",
+    "group": "주문·결제",
+    "title": "결제 실패",
+    "action": "다시 시도",
+    "desc": "결제 입력값 유지. 실패를 완료로 처리하지 않는다.",
+    "mode": "page",
+    "dart_file": "lib/screens/c05_screen.dart"
+  },
+  {
+    "id": "C06",
+    "group": "주문·결제",
+    "title": "주문 완료",
+    "action": "제작 소통방으로",
+    "desc": "일회 생성 후 소통방 진입하는 전환 화면. 일반은 제작 대기 안내.",
+    "mode": "page",
+    "dart_file": "lib/screens/c06_screen.dart"
+  },
+  {
+    "id": "D01",
+    "group": "내 주문·자료",
+    "title": "내 주문",
+    "action": "",
+    "desc": "현재 상태·날짜·상품·금액·새 메시지 표시. 두 번째 주문도 배송 포함 금액 정확히 표기.",
+    "mode": "page",
+    "dart_file": "lib/screens/d01_screen.dart"
+  },
+  {
+    "id": "D02",
+    "group": "내 주문·자료",
+    "title": "주문 상세",
+    "action": "제작 소통방 열기",
+    "desc": "목록과 소통방 사이 주문 요약·상태 이력 확인용 추가 화면.",
+    "mode": "page",
+    "dart_file": "lib/screens/d02_screen.dart"
+  },
+  {
+    "id": "D03",
+    "group": "내 주문·자료",
+    "title": "파일함",
+    "action": "",
+    "desc": "자료 유형별 모아보기. 확정본 ID·버전·확정자·시각 표시.",
+    "mode": "page",
+    "dart_file": "lib/screens/d03_screen.dart"
+  },
+  {
+    "id": "D04",
+    "group": "내 주문·자료",
+    "title": "자료 크게 보기",
+    "action": "선택하고 돌아가기",
+    "desc": "이미지 확대 보기. 열람 자료의 버전과 역할 확인.",
+    "mode": "page",
+    "dart_file": "lib/screens/d04_screen.dart"
+  },
+  {
+    "id": "E01",
+    "group": "구매자 소통",
+    "title": "자료 올리기",
+    "action": "자료 올리기",
+    "desc": "파일은 선택만으로 전송되지 않는다. 일반 상품에는 이 단계 없음.",
+    "mode": "chat",
+    "dart_file": "lib/screens/e01_screen.dart"
+  },
+  {
+    "id": "E02",
+    "group": "구매자 소통",
+    "title": "샘플 선택",
+    "action": "이 샘플 선택",
+    "desc": "assets 내장 자료 선택창. 선택 후 접수 화면으로 돌아간다.",
+    "mode": "sheet",
+    "dart_file": "lib/screens/e02_screen.dart"
+  },
+  {
+    "id": "E03",
+    "group": "구매자 소통",
+    "title": "자료 등록 결과",
+    "action": "",
+    "desc": "업로드 성공 표시와 상대에게 표시되는 시점을 명시.",
+    "mode": "chat",
+    "dart_file": "lib/screens/e03_screen.dart"
+  },
+  {
+    "id": "E04",
+    "group": "구매자 소통",
+    "title": "시안 준비 중",
+    "action": "",
+    "desc": "다듬기/구체화 대기. 구매자에게 상태 변경 버튼 없음.",
+    "mode": "chat",
+    "dart_file": "lib/screens/e04_screen.dart"
+  },
+  {
+    "id": "E05",
+    "group": "구매자 소통",
+    "title": "시안 선택",
+    "action": "",
+    "desc": "후보 단일 선택 후 확정 재확인. 이전 버전은 확정 불가.",
+    "mode": "chat",
+    "dart_file": "lib/screens/e05_screen.dart"
+  },
+  {
+    "id": "E06",
+    "group": "구매자 소통",
+    "title": "DIY 시안 선택",
+    "action": "",
+    "desc": "DIY는 몸체와 도장면을 한 세트로 승인.",
+    "mode": "chat",
+    "dart_file": "lib/screens/e06_screen.dart"
+  },
+  {
+    "id": "E07",
+    "group": "구매자 소통",
+    "title": "시안 확정 확인",
+    "action": "",
+    "desc": "최신본·자료 ID 재검사 후 승인자와 시각 기록.",
+    "mode": "dialog",
+    "dart_file": "lib/screens/e07_screen.dart"
+  },
+  {
+    "id": "E08",
+    "group": "구매자 소통",
+    "title": "수정 요청 작성",
+    "action": "수정 내용 전송",
+    "desc": "버튼은 초안만 삽입. 구체 내용 입력 후 전송하며 단계 유지.",
+    "mode": "chat",
+    "dart_file": "lib/screens/e08_screen.dart"
+  },
+  {
+    "id": "E09",
+    "group": "구매자 소통",
+    "title": "이전 시안 보기",
+    "action": "최신 시안 보기",
+    "desc": "덮어쓰기·삭제 없이 버전 보관. 이전 확정 버튼 비활성화.",
+    "mode": "page",
+    "dart_file": "lib/screens/e09_screen.dart"
+  },
+  {
+    "id": "E10",
+    "group": "구매자 소통",
+    "title": "제작 중",
+    "action": "",
+    "desc": "시안 확정 완료. 변경 문의로 승인 기록을 자동 교체하지 않는다.",
+    "mode": "chat",
+    "dart_file": "lib/screens/e10_screen.dart"
+  },
+  {
+    "id": "E11",
+    "group": "구매자 소통",
+    "title": "완성품 확인",
+    "action": "",
+    "desc": "제작 시안 승인과 별도인 완성품 승인. 질문은 작성창으로 연결.",
+    "mode": "chat",
+    "dart_file": "lib/screens/e11_screen.dart"
+  },
+  {
+    "id": "E12",
+    "group": "구매자 소통",
+    "title": "완성품 확정 확인",
+    "action": "",
+    "desc": "완성품 최신 버전과 승인 기록 저장.",
+    "mode": "dialog",
+    "dart_file": "lib/screens/e12_screen.dart"
+  },
+  {
+    "id": "E13",
+    "group": "구매자 소통",
+    "title": "발송 대기",
+    "action": "",
+    "desc": "승인과 발송 사이 별도 상태. 구매자 발송 버튼 없음.",
+    "mode": "chat",
+    "dart_file": "lib/screens/e13_screen.dart"
+  },
+  {
+    "id": "E14",
+    "group": "구매자 소통",
+    "title": "배송 중",
+    "action": "",
+    "desc": "타이머·택배 API 자동 갱신 없음. 구매자 수동 확인.",
+    "mode": "chat",
+    "dart_file": "lib/screens/e14_screen.dart"
+  },
+  {
+    "id": "E15",
+    "group": "구매자 소통",
+    "title": "도착 확인",
+    "action": "",
+    "desc": "실수로 누르는 것을 막기 위한 추가 확인창.",
+    "mode": "dialog",
+    "dart_file": "lib/screens/e15_screen.dart"
+  },
+  {
+    "id": "E16",
+    "group": "구매자 소통",
+    "title": "수령 완료",
+    "action": "",
+    "desc": "자료와 대화 열람·문의 유지. 완료 동작 재실행 차단.",
+    "mode": "chat",
+    "dart_file": "lib/screens/e16_screen.dart"
+  },
+  {
+    "id": "E17",
+    "group": "구매자 소통",
+    "title": "일반 도장 소통방",
+    "action": "",
+    "desc": "일반 전용 5단계 진행표. 완성품 확인은 동일하게 제공.",
+    "mode": "chat",
+    "dart_file": "lib/screens/e17_screen.dart"
+  },
+  {
+    "id": "F01",
+    "group": "판매자 관리",
+    "title": "판매자 주문 관리",
+    "action": "",
+    "desc": "판매자 담당 전체 주문과 상태 필터. 새 메시지 뱃지 제공.",
+    "mode": "page",
+    "dart_file": "lib/screens/f01_screen.dart"
+  },
+  {
+    "id": "F02",
+    "group": "판매자 관리",
+    "title": "접수 자료 확인",
+    "action": "",
+    "desc": "판매자 작업 시작으로 다듬기/구체화 진입.",
+    "mode": "chat",
+    "dart_file": "lib/screens/f02_screen.dart"
+  },
+  {
+    "id": "F03",
+    "group": "판매자 관리",
+    "title": "시안 작성",
+    "action": "시안 올리기",
+    "desc": "내장 샘플 + 설명으로 후보 묶음 게시. 새 버전 부여.",
+    "mode": "page",
+    "dart_file": "lib/screens/f03_screen.dart"
+  },
+  {
+    "id": "F04",
+    "group": "판매자 관리",
+    "title": "DIY 시안 작성",
+    "action": "DIY 시안 세트 올리기",
+    "desc": "두 자료가 한 세트로 연결. 자료 누락 시 게시 차단.",
+    "mode": "page",
+    "dart_file": "lib/screens/f04_screen.dart"
+  },
+  {
+    "id": "F05",
+    "group": "판매자 관리",
+    "title": "구매자 확정 대기",
+    "action": "",
+    "desc": "판매자에게 구매자 확정 버튼 노출하지 않음.",
+    "mode": "chat",
+    "dart_file": "lib/screens/f05_screen.dart"
+  },
+  {
+    "id": "F06",
+    "group": "판매자 관리",
+    "title": "제작 관리",
+    "action": "",
+    "desc": "확정 자료 자동 표시. 일반 상품은 선택 디자인을 표시.",
+    "mode": "chat",
+    "dart_file": "lib/screens/f06_screen.dart"
+  },
+  {
+    "id": "F07",
+    "group": "판매자 관리",
+    "title": "완성품 등록",
+    "action": "완성품 올리기",
+    "desc": "사진/샘플·설명 게시. 수정본은 새 버전으로 저장.",
+    "mode": "page",
+    "dart_file": "lib/screens/f07_screen.dart"
+  },
+  {
+    "id": "F08",
+    "group": "판매자 관리",
+    "title": "완성품 승인 대기",
+    "action": "",
+    "desc": "고객 승인 전 발송 차단.",
+    "mode": "chat",
+    "dart_file": "lib/screens/f08_screen.dart"
+  },
+  {
+    "id": "F09",
+    "group": "판매자 관리",
+    "title": "발송 처리",
+    "action": "",
+    "desc": "판매자 발송 액션으로만 배송 중 변경·발송 시각 기록.",
+    "mode": "chat",
+    "dart_file": "lib/screens/f09_screen.dart"
+  },
+  {
+    "id": "F10",
+    "group": "판매자 관리",
+    "title": "발송 확인",
+    "action": "",
+    "desc": "발송 전 마지막 확인창. 반복 호출 시 중복 기록 금지.",
+    "mode": "dialog",
+    "dart_file": "lib/screens/f10_screen.dart"
+  },
+  {
+    "id": "F11",
+    "group": "판매자 관리",
+    "title": "판매자 배송 현황",
+    "action": "",
+    "desc": "판매자 화면에서 도착 처리 불가.",
+    "mode": "chat",
+    "dart_file": "lib/screens/f11_screen.dart"
+  },
+  {
+    "id": "F12",
+    "group": "판매자 관리",
+    "title": "제작 불가·대안 안내",
+    "action": "",
+    "desc": "기획서 모의 운영안. 자동 취소·실환불 없음.",
+    "mode": "page",
+    "dart_file": "lib/screens/f12_screen.dart"
+  },
+  {
+    "id": "F13",
+    "group": "판매자 관리",
+    "title": "모의 취소 확인",
+    "action": "",
+    "desc": "취소 후 제작·발송 비활성화. 실제 환불 없음.",
+    "mode": "dialog",
+    "dart_file": "lib/screens/f13_screen.dart"
+  },
+  {
+    "id": "G01",
+    "group": "오류·빈 상태",
+    "title": "주문이 없어요",
+    "action": "상품 둘러보기",
+    "desc": "구매자 빈 목록. 판매자는 “접수된 주문이 없어요” 변형.",
+    "mode": "page",
+    "dart_file": "lib/screens/g01_screen.dart"
+  },
+  {
+    "id": "G02",
+    "group": "오류·빈 상태",
+    "title": "불러오는 중",
+    "action": "",
+    "desc": "주문·자료 조회 로딩용 공통 컴포넌트.",
+    "mode": "page",
+    "dart_file": "lib/screens/g02_screen.dart"
+  },
+  {
+    "id": "G03",
+    "group": "오류·빈 상태",
+    "title": "조회 실패",
+    "action": "다시 불러오기",
+    "desc": "주문·파일함·소통방 조회 실패에 문구를 맞춰 재사용.",
+    "mode": "page",
+    "dart_file": "lib/screens/g03_screen.dart"
+  },
+  {
+    "id": "G04",
+    "group": "오류·빈 상태",
+    "title": "자료 등록 실패",
+    "action": "다시 올리기",
+    "desc": "등록 실패·재시도. 기존 주문 단계 유지.",
+    "mode": "page",
+    "dart_file": "lib/screens/g04_screen.dart"
+  },
+  {
+    "id": "G05",
+    "group": "오류·빈 상태",
+    "title": "새 버전 확인",
+    "action": "최신 시안 보기",
+    "desc": "동시 등록·확정 충돌. 구버전 확정 차단.",
+    "mode": "dialog",
+    "dart_file": "lib/screens/g05_screen.dart"
+  },
+  {
+    "id": "G06",
+    "group": "오류·빈 상태",
+    "title": "접근할 수 없어요",
+    "action": "내 주문으로",
+    "desc": "주문 ID·역할 검사 실패 시 자료 노출하지 않음.",
+    "mode": "page",
+    "dart_file": "lib/screens/g06_screen.dart"
+  },
+  {
+    "id": "G07",
+    "group": "오류·빈 상태",
+    "title": "취소된 주문",
+    "action": "",
+    "desc": "취소 상태에서도 자료·대화·결제 이력 보관.",
+    "mode": "page",
+    "dart_file": "lib/screens/g07_screen.dart"
+  },
+  {
+    "id": "G08",
+    "group": "오류·빈 상태",
+    "title": "등록 처리 중",
+    "action": "",
+    "desc": "파일·시안·완성품 등록 공통 중복 클릭 차단.",
+    "mode": "page",
+    "dart_file": "lib/screens/g08_screen.dart"
+  },
+  {
+    "id": "G09",
+    "group": "오류·빈 상태",
+    "title": "확정 처리 실패",
+    "action": "다시 확정하기",
+    "desc": "승인·발송·도착 상태 저장 실패에 문구를 맞춰 재사용.",
+    "mode": "page",
+    "dart_file": "lib/screens/g09_screen.dart"
+  },
+  {
+    "id": "G10",
+    "group": "오류·빈 상태",
+    "title": "파일함이 비었어요",
+    "action": "소통방으로 돌아가기",
+    "desc": "자료 유형별 빈 상태. 조회 실패와 구분.",
+    "mode": "page",
+    "dart_file": "lib/screens/g10_screen.dart"
+  },
+  {
+    "id": "G11",
+    "group": "오류·빈 상태",
+    "title": "메시지 전송 실패",
+    "action": "",
+    "desc": "전송 실패 재시도. 시안 수정 요청·질문에도 동일 적용.",
+    "mode": "chat",
+    "dart_file": "lib/screens/g11_screen.dart"
+  },
+  {
+    "id": "H01",
+    "group": "PC 대응",
+    "title": "PC · 주문과 소통방",
+    "action": "",
+    "desc": "넓은 화면은 탐색·주문 목록·소통방 3열. 같은 공통 컴포넌트를 재배치한다.",
+    "mode": "desktop",
+    "dart_file": "lib/screens/h01_screen.dart"
+  },
+  {
+    "id": "H02",
+    "group": "PC 대응",
+    "title": "PC · 상품 상세와 옵션",
+    "action": "",
+    "desc": "상세 정보와 옵션을 2열로 배치. 좁아지면 세로 화면과 하단 옵션창으로 전환.",
+    "mode": "desktop",
+    "dart_file": "lib/screens/h02_screen.dart"
+  }
+]

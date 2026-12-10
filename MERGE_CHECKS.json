@@ -1,0 +1,40 @@
+{
+  "source_dart_files_preserved": 26,
+  "original_ui_screens": 69,
+  "relative_imports": "PASS",
+  "asset_paths": "PASS",
+  "flutter_analyze": "NOT RUN: SDK unavailable",
+  "flutter_test": "NOT RUN: SDK unavailable",
+  "flutter_run": "NOT RUN: SDK unavailable",
+  "original_ui_main_adjustment": "explicit root and catalog routes",
+  "backend_integration": "pending; old data and models preserved but not wired to preview UI",
+  "user_runtime_confirmation": {
+    "date": "2026-12-07",
+    "status": "reported_success",
+    "evidence": "User message: 잘된다",
+    "scope": "UI merged app startup only; no full feature validation"
+  },
+  "delivery_update": "Run guide and progress checklist added; Dart/assets/platform sources unchanged from uploaded archive.",
+  "analysis_fix": {
+    "reported_items": 16,
+    "file_names_renamed": {
+      "main copy.dart": "main_copy.dart",
+      "03_product_screen.dart": "product_screen.dart",
+      "04_conversation_screen.dart": "conversation_screen.dart",
+      "07_order_progress_screen.dart": "order_progress_screen.dart",
+      "06_file_box_screen.dart": "file_box_screen.dart",
+      "05_proposal_screen.dart": "proposal_screen.dart",
+      "08_seller_order_screen.dart": "seller_order_screen.dart",
+      "09_my_orders_screen.dart": "my_orders_screen.dart",
+      "01_role_select_screen.dart": "role_select_screen.dart",
+      "02_home_screen.dart": "home_screen.dart"
+    },
+    "ui_kit_changes": [
+      "string interpolation",
+      "public state type",
+      "dropdown initialValue and selection key",
+      "wildcard parameters"
+    ],
+    "validation": "relative imports checked; Flutter analyzer/test not run in authoring environment"
+  }
+}
