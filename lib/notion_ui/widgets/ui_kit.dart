@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../../data/repositories/in_memory_repository.dart';
 import '../../data/repositories/order_repository.dart';
+import '../../data/repositories/conversation_repository.dart';
+import '../../models/attachment.dart';
+import '../../models/message.dart';
 import '../../models/order.dart';
 import '../../models/product.dart';
 
@@ -78,10 +81,17 @@ final List<Product> _productCatalog = _previewOrderSeeds
 class PreviewState extends ChangeNotifier {
   PreviewState() {
     _orders = _previewOrderSeeds.map(_orderFromSeed).toList();
-    unawaited(_initializeOrderRepository());
+    _repositoryInitialization = _initializeOrderRepository();
   }
 
-  final OrderRepository _orderRepository = InMemoryRepository();
+  final InMemoryRepository _memoryRepository = InMemoryRepository();
+  OrderRepository get _orderRepository => _memoryRepository;
+  ConversationRepository get _conversationRepository => _memoryRepository;
+  late final Future<void> _repositoryInitialization;
+  final Map<String, List<Message>> _messagesByOrder = {};
+  final Map<String, List<Attachment>> _attachmentsByOrder = {};
+  final Set<String> _sendingMessageOrders = {};
+  final Set<String> _registeringSourceOrders = {};
   List<Order> _orders = [];
   final Map<String, Map<String, Object>> _orderRoutes = {
     for (final row in _previewOrderSeeds) row['id'] as String: row,
@@ -116,8 +126,120 @@ class PreviewState extends ChangeNotifier {
       }
     }
     _orders = await _orderRepository.getOrders();
+    await _seedExistingDemoAttachment();
+    for (final order in _orders) {
+      await _loadOrderConversation(order.orderId);
+    }
     _nextMockOrderNumber = _nextAvailableMockOrderNumber();
     notifyListeners();
+  }
+
+  // 기존 DT-001 시연 자료의 화면 표시와 시각을 Repository에 보존합니다.
+  Future<void> _seedExistingDemoAttachment() async {
+    const orderId = 'DT-001';
+    const attachmentId = 'SRC-DT-001-v1';
+    final attachments = await _conversationRepository
+        .getAttachmentsByOrderId(orderId);
+    if (attachments.any((item) => item.attachmentId == attachmentId)) return;
+
+    final flow = flowFor(orderId);
+    final legacyTime = DateTime(2026, 11, 25, 14, 10);
+    await _conversationRepository.addAttachment(Attachment(
+      attachmentId: attachmentId,
+      orderId: orderId,
+      fileName: flow.sample,
+      description: flow.description,
+      samplePath: 'assets/samples/acorn.jpg',
+      type: '원본 자료',
+      uploaderId: 'buyer-demo',
+      uploadedAt: legacyTime,
+    ));
+    flow.registeredAt ??= legacyTime;
+    flow.submitted = true;
+  }
+
+  Future<void> _loadOrderConversation(String orderId) async {
+    final messages = await _conversationRepository
+        .getMessagesByOrderId(orderId);
+    final attachments = await _conversationRepository
+        .getAttachmentsByOrderId(orderId);
+    _messagesByOrder[orderId] = List<Message>.unmodifiable(messages);
+    _attachmentsByOrder[orderId] = List<Attachment>.unmodifiable(attachments);
+  }
+
+  List<Message> messagesForOrder(String orderId) =>
+      _messagesByOrder[orderId] ?? const <Message>[];
+
+  bool isCurrentUserMessage(Message message) {
+    final order = _orders.where((item) => item.orderId == message.orderId);
+    if (order.isEmpty) return false;
+    return message.senderId ==
+        (role == '판매자' ? order.first.sellerId : order.first.buyerId);
+  }
+
+  Future<bool> sendMessage(String content) async {
+    final text = content.trim();
+    if (text.isEmpty) return false;
+    final orderId = selectedOrderId;
+    final senderRole = role;
+    if (!_sendingMessageOrders.add(orderId)) return false;
+    try {
+      final order = await _orderRepository.getOrderById(orderId);
+      if (order == null) return false;
+      final senderId = senderRole == '판매자' ? order.sellerId : order.buyerId;
+      final senderName = senderRole == '판매자' ? order.sellerName : order.buyerName;
+      final sentAt = DateTime.now();
+      final message = Message(
+        messageId: 'MSG-${sentAt.microsecondsSinceEpoch}',
+        orderId: order.orderId,
+        content: text,
+        senderId: senderId,
+        senderName: senderName,
+        sentAt: sentAt,
+      );
+      await _conversationRepository.addMessage(message);
+      await _loadOrderConversation(order.orderId);
+      notifyListeners();
+      return true;
+    } finally {
+      _sendingMessageOrders.remove(orderId);
+    }
+  }
+
+  Future<bool> registerSelectedSource() async {
+    final orderId = selectedOrderId;
+    final registeringRole = role;
+    if (registeringRole != '구매자' ||
+        !_registeringSourceOrders.add(orderId)) {
+      return false;
+    }
+    try {
+      final order = await _orderRepository.getOrderById(orderId);
+      if (order == null) return false;
+      final flow = flowFor(order.orderId);
+      if (flow.registered || flow.sample.trim().isEmpty) return false;
+
+      final registeredAt = DateTime.now();
+      await _conversationRepository.addAttachment(Attachment(
+        attachmentId: 'SRC-${order.orderId}-v1',
+        orderId: order.orderId,
+        fileName: flow.sample,
+        description: flow.description.trim(),
+        samplePath: 'assets/samples/acorn.jpg',
+        type: '원본 자료',
+        uploaderId: order.buyerId,
+        uploadedAt: registeredAt,
+      ));
+      flow.description = flow.description.trim();
+      flow.registered = true;
+      flow.submitted = true;
+      flow.registeredAt = registeredAt;
+      await _loadOrderConversation(order.orderId);
+      notifyListeners();
+      return true;
+    } finally {
+      _registeringSourceOrders.remove(orderId);
+    }
   }
 
   int _nextAvailableMockOrderNumber() {
@@ -254,18 +376,24 @@ class PreviewState extends ChangeNotifier {
     final flow = flowFor(orderId);
     final files = <PreviewFileAsset>[];
 
-    if (flow.registered && flow.sample.trim().isNotEmpty) {
+    for (final attachment in _attachmentsByOrder[orderId] ?? const []) {
+      if (attachment.type != '원본 자료') continue;
+      final matchingOrders = _orders.where((item) => item.orderId == orderId);
       files.add(PreviewFileAsset(
-        id: 'SRC-$orderId-v1',
-        orderId: orderId,
+        id: attachment.attachmentId,
+        orderId: attachment.orderId,
         family: 'source',
         category: '구매자 자료',
         title: '주문 원본 자료',
-        sample: flow.sample,
-        description: flow.description,
-        version: 1,
-        uploader: '구매자',
-        createdAt: flow.registeredAt,
+        sample: attachment.fileName,
+        description: attachment.description,
+        version: attachment.version,
+        uploader: matchingOrders.isEmpty ||
+                attachment.uploaderId != matchingOrders.first.sellerId
+            ? '구매자'
+            : '판매자',
+        createdAt: attachment.uploadedAt,
+        samplePath: attachment.samplePath,
       ));
     }
 
@@ -468,8 +596,6 @@ class PreviewState extends ChangeNotifier {
   String paymentResult = '성공';
 
   final Map<String, String> fields = {};
-  final Map<String, List<PreviewMessage>> messages = {};
-
   int get base => productModel(product).price;
 
   int get total =>
@@ -512,6 +638,7 @@ class PreviewState extends ChangeNotifier {
       selectedOrderId = orderId;
       selectedOrderProduct = order['product'] as String;
     });
+    unawaited(_loadOrderConversation(orderId).then((_) => notifyListeners()));
   }
 
   // 구매자의 자료 선택을 시작합니다.
@@ -534,7 +661,7 @@ class PreviewState extends ChangeNotifier {
   Future<void> finishMockOrder({required DateTime completedAt}) async {
     final id = pendingPreviewOrderId;
     if (id == null) return;
-    await _initializeOrderRepository();
+    await _repositoryInitialization;
     if (await _orderRepository.getOrderById(id) != null) {
       pendingPreviewOrderId = null;
       return;
@@ -724,6 +851,7 @@ class PreviewFileAsset {
   final DateTime? createdAt;
   final String? approvedBy;
   final DateTime? approvedAt;
+  final String? samplePath;
 
   const PreviewFileAsset({
     required this.id,
@@ -738,13 +866,8 @@ class PreviewFileAsset {
     this.createdAt,
     this.approvedBy,
     this.approvedAt,
+    this.samplePath,
   });
-}
-
-class PreviewMessage {
-  final String role;
-  final String text;
-  const PreviewMessage(this.role, this.text);
 }
 
 final preview = PreviewState();
@@ -1130,12 +1253,14 @@ class UiPageState extends State<UiPage> {
         );
         return;
       }
-      preview.update(() {
-        flow.description = flow.description.trim();
-        flow.registered = true;
-        flow.submitted = true;
-        flow.registeredAt = DateTime.now();
-      });
+      final registered = await preview.registerSelectedSource();
+      if (!mounted) return;
+      if (!registered) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('자료 등록을 완료하지 못했어요. 주문과 자료를 확인해주세요.')),
+        );
+        return;
+      }
       go('E03');
       return;
     }
@@ -1971,8 +2096,9 @@ class UiPageState extends State<UiPage> {
 
             // 기존 화면 구성 표시
             ...displayContent,
-            for (final m in preview.messages['demo'] ?? <PreviewMessage>[])
-              if (chat) UiBubble(m.text, mine: m.role == preview.role),
+            if (chat)
+              for (final m in preview.messagesForOrder(preview.selectedOrderId))
+                UiBubble(m.content, mine: preview.isCurrentUserMessage(m)),
           ],
         )),
         
@@ -2108,6 +2234,7 @@ class UiPageState extends State<UiPage> {
           UiBadge(file.category),
           UiArt(
             file.sample,
+            samplePath: file.samplePath,
             onTap: () => _openPreviewFile(file),
           ),
           UiRow('자료 ID', file.id),
@@ -2144,7 +2271,7 @@ class UiPageState extends State<UiPage> {
     return [
       UiCard('${file.title} · ${file.orderId}', [
         UiBadge(file.category),
-        UiArt(file.sample),
+        UiArt(file.sample, samplePath: file.samplePath),
         if (file.description.isNotEmpty) UiNote(file.description),
       ]),
       UiCard('자료 정보', [
@@ -3210,10 +3337,11 @@ class UiPageState extends State<UiPage> {
       IconButton(tooltip: '샘플 첨부', icon: const Icon(Icons.add), onPressed: () => act('내장 샘플 선택')),
       Expanded(child: TextField(controller: message, focusNode: focus, minLines: 1, maxLines: 4,
         decoration: const InputDecoration(hintText: '메시지를 입력하세요'))),
-      IconButton(tooltip: '메시지 전송', icon: const Icon(Icons.send_outlined), onPressed: () {
+      IconButton(tooltip: '메시지 전송', icon: const Icon(Icons.send_outlined), onPressed: () async {
         final text = message.text.trim();
         if (text.isEmpty) return;
-        preview.update(() => preview.messages.putIfAbsent('demo', () => []).add(PreviewMessage(preview.role, text)));
+        final sent = await preview.sendMessage(text);
+        if (!sent || !mounted) return;
         message.clear();
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (scroll.hasClients) scroll.animateTo(scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
@@ -3819,7 +3947,8 @@ class UiArt extends StatelessWidget {
   final String caption;
   final bool body;
   final VoidCallback? onTap;
-  const UiArt(this.caption, {super.key, this.body = false, this.onTap});
+  final String? samplePath;
+  const UiArt(this.caption, {super.key, this.body = false, this.onTap, this.samplePath});
   @override
   Widget build(BuildContext context) {
     final page = UiScope.of(context);
@@ -3836,7 +3965,7 @@ class UiArt extends StatelessWidget {
           preview.update(() { if (candidate != null) preview.candidate = candidate; preview.sample = caption; });
         } else if (page.widget.id == 'D04') {
           showDialog<void>(context: context, builder: (dialogContext) => Dialog(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            SizedBox(height: 360, child: InteractiveViewer(child: Image.asset('assets/samples/acorn.jpg', fit: BoxFit.contain))),
+            SizedBox(height: 360, child: InteractiveViewer(child: Image.asset(samplePath ?? 'assets/samples/acorn.jpg', fit: BoxFit.contain))),
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('닫기')),
           ])));
         } else { page.go('D04'); }

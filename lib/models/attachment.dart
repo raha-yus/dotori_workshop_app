@@ -27,6 +27,9 @@ class Attachment {
   // 자료 등록 시간
   final DateTime uploadedAt;
 
+  // 첨부 자료 버전
+  final int version;
+
   // 첨부 자료 데이터를 생성하는 생성자
   Attachment({
     required this.attachmentId,
@@ -37,6 +40,7 @@ class Attachment {
     required this.type,
     required this.uploaderId,
     required this.uploadedAt,
+    this.version = 1,
   });
 
   // 첨부 자료 데이터를 Map 형태로 변환합니다.
@@ -50,6 +54,7 @@ class Attachment {
       'type': type,
       'uploaderId': uploaderId,
       'uploadedAt': uploadedAt.toIso8601String(),
+      'version': version,
     };
   }
 
@@ -64,6 +69,7 @@ class Attachment {
       type: map['type']?.toString() ?? '',
       uploaderId: map['uploaderId']?.toString() ?? '',
       uploadedAt: DateTime.parse(map['uploadedAt'].toString()),
+      version: int.tryParse(map['version']?.toString() ?? '') ?? 1,
     );
   }
 }
