@@ -3,6 +3,8 @@
 // 화면에서 직접 저장 방식에 접근하지 않고 정해진 기능을 통해 주문 데이터를 처리하도록 합니다.
 
 import '../../models/order.dart';
+import '../../models/production_issue.dart';
+import '../../models/status_history.dart';
 
 // 주문 데이터 처리 기능을 정의하는 추상 클래스입니다.
 abstract class OrderRepository {
@@ -28,6 +30,12 @@ abstract class OrderRepository {
     String changedBy,
     String description,
   });
+
+  // 주문별 상태 변경 이력 및 제작 불가 안내를 관리합니다.
+  Future<void> addStatusHistory(StatusHistory history);
+  Future<List<StatusHistory>> getStatusHistoriesByOrderId(String orderId);
+  Future<void> addProductionIssue(ProductionIssue issue);
+  Future<ProductionIssue?> getProductionIssueByOrderId(String orderId);
 }
 
 // 참고: 실제 데이터 저장 방식은 InMemory 구현에서 처리합니다.

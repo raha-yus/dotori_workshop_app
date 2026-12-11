@@ -10,7 +10,9 @@ import '../../models/approval.dart';
 import '../../models/message.dart';
 import '../../models/order.dart';
 import '../../models/proposal.dart';
+import '../../models/production_issue.dart';
 import '../../models/product.dart';
+import '../../models/status_history.dart';
 
 const ivory = Color(0xFFFBF9F3);
 const brown = Color(0xFF432E20);
@@ -98,6 +100,9 @@ class PreviewState extends ChangeNotifier {
   final Set<String> _registeringSourceOrders = {};
   final Set<String> _registeringProposalOrders = {};
   final Set<String> _mutatingProposalOrders = {};
+  final Set<String> _mutatingFinishedOrders = {};
+  final Map<String, List<StatusHistory>> _statusHistoriesByOrder = {};
+  final Map<String, ProductionIssue?> _productionIssuesByOrder = {};
   List<Order> _orders = [];
   final Map<String, Map<String, Object>> _orderRoutes = {
     for (final row in _previewOrderSeeds) row['id'] as String: row,
@@ -136,7 +141,6 @@ class PreviewState extends ChangeNotifier {
     for (final order in _orders) {
       await _loadOrderConversation(order.orderId);
     }
-    await _syncOrderStatuses();
     _nextMockOrderNumber = _nextAvailableMockOrderNumber();
     notifyListeners();
   }
@@ -174,11 +178,89 @@ class PreviewState extends ChangeNotifier {
         .getProposalsByOrderId(orderId);
     final approvals = await _conversationRepository
         .getApprovalsByOrderId(orderId);
+    final histories = await _orderRepository.getStatusHistoriesByOrderId(orderId);
+    final issue = await _orderRepository.getProductionIssueByOrderId(orderId);
     _messagesByOrder[orderId] = List<Message>.unmodifiable(messages);
     _attachmentsByOrder[orderId] = List<Attachment>.unmodifiable(attachments);
     _proposalsByOrder[orderId] = List<Proposal>.unmodifiable(proposals);
     _approvalsByOrder[orderId] = List<Approval>.unmodifiable(approvals);
+    _statusHistoriesByOrder[orderId] = histories;
+    _productionIssuesByOrder[orderId] = issue;
     _syncProposalFlow(orderId);
+    _syncFinishedFlow(orderId);
+    _syncProgress(orderId);
+  }
+
+  void _syncFinishedFlow(String orderId) {
+    final items = (_attachmentsByOrder[orderId] ?? const <Attachment>[])
+        .where((a) => a.type == '완성품').toList()
+      ..sort((a, b) => a.version.compareTo(b.version));
+    if (items.isEmpty) return;
+    final approvals = _approvalsByOrder[orderId] ?? const <Approval>[];
+    final history = <Map<String, Object>>[];
+    for (final item in items) {
+      final related = approvals.where((a) => a.targetType == 'attachment' &&
+          a.targetId == item.attachmentId && a.approvalType == 'finishedProduct').toList()
+        ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
+      final approved = related.where((a) => a.approvalStatus == 'approved');
+      final revision = related.where((a) => a.approvalStatus == 'revisionRequested');
+      final snapshot = <String, Object>{
+        'attachmentId': item.attachmentId, 'version': item.version,
+        'sample': item.fileName, 'description': item.description,
+        'samplePath': item.samplePath, 'registeredAt': item.uploadedAt,
+      };
+      if (approved.isNotEmpty) {
+        snapshot['approvedAt'] = approved.last.approvedAt;
+        final order = _orders.where((o) => o.orderId == orderId);
+        snapshot['approvedBy'] = order.isEmpty ? approved.last.approvedBy : order.first.buyerName;
+      }
+      if (revision.isNotEmpty) {
+        snapshot['revisionNote'] = revision.last.comment;
+        snapshot['revisionRequestedAt'] = revision.last.approvedAt;
+      }
+      history.add(snapshot);
+    }
+    final flow = flowFor(orderId);
+    final latest = history.last;
+    flow.finishedProductVersion = latest['version'] as int;
+    flow.finishedProductUploaded = true;
+    flow.finishedProductUploadedAt = latest['registeredAt'] as DateTime;
+    flow.latestFinishedProduct = latest;
+    flow.finishedProductHistory..clear()..addAll(history);
+    flow.finishedProductApproved = latest['approvedAt'] != null;
+    flow.finishedProductApprovedVersion = flow.finishedProductApproved ? latest['version'] as int : 0;
+    flow.finishedProductApprovedAt = latest['approvedAt'] as DateTime?;
+    flow.approvedFinishedProduct = flow.finishedProductApproved ? latest : null;
+    flow.finishedProductRevisionRequested = latest['revisionRequestedAt'] != null && !flow.finishedProductApproved;
+    flow.finishedProductRevisionNote = flow.finishedProductRevisionRequested ? latest['revisionNote'] as String? ?? '' : '';
+  }
+
+  void _syncProgress(String orderId) {
+    final found = _orders.where((o) => o.orderId == orderId);
+    if (found.isEmpty) return;
+    final order = found.first;
+    final flow = flowFor(orderId);
+    final history = _statusHistoriesByOrder[orderId] ?? const <StatusHistory>[];
+    final attachments = _attachmentsByOrder[orderId] ?? const <Attachment>[];
+    if (attachments.any((a) => a.type == '원본 자료')) { flow.registered = true; flow.submitted = true; }
+    flow.started = history.any((h) => h.newStatus == '시안 준비 중') || (_proposalsByOrder[orderId]?.isNotEmpty ?? false);
+    flow.generalProductionStarted = order.product.productName == '일반 도장' && history.any((h) => h.newStatus == '제작 중' && h.description == '일반 도장 제작을 시작했습니다.');
+    final shipped = history.where((h) => h.newStatus == '배송 중');
+    final arrived = history.where((h) => h.newStatus == '주문 완료');
+    flow.shipped = shipped.isNotEmpty || arrived.isNotEmpty;
+    flow.shippedAt = shipped.isEmpty ? null : shipped.last.changedAt;
+    flow.received = arrived.isNotEmpty;
+    flow.receivedAt = arrived.isEmpty ? null : arrived.last.changedAt;
+    flow.mockCanceled = order.status == '모의 취소';
+    final cancels = history.where((h) => h.newStatus == '모의 취소');
+    flow.mockCanceledAt = cancels.isEmpty ? null : cancels.last.changedAt;
+    final issue = _productionIssuesByOrder[orderId];
+    flow.productionBlockReason = issue?.reason ?? '';
+    flow.alternativeProposal = issue?.alternative ?? '';
+    flow.alternativeSentAt = issue?.createdAt;
+    flow.productionRecords.clear();
+    if (issue != null) flow.productionRecords.add(PreviewOrderRecord(title: '대체 제작 안내', details: '제작이 어려운 부분: ${issue.reason}\n제안 대안: ${issue.alternative}', createdAt: issue.createdAt));
+    if (cancels.isNotEmpty) flow.productionRecords.add(PreviewOrderRecord(title: '협의 후 모의 주문 취소', details: cancels.last.description, createdAt: cancels.last.changedAt));
   }
 
   Map<String, Object> _proposalSnapshotForVersion(
@@ -392,6 +474,7 @@ class PreviewState extends ChangeNotifier {
       flow.submitted = true;
       flow.registeredAt = registeredAt;
       await _loadOrderConversation(order.orderId);
+      await _syncOrderStatuses();
       notifyListeners();
       return true;
     } finally {
@@ -656,6 +739,122 @@ class PreviewState extends ChangeNotifier {
     }
   }
 
+  Future<bool> startGeneralProduction(String orderId) async {
+    if (selectedOrderId != orderId) return false;
+    final order = await _orderRepository.getOrderById(orderId);
+    final flow = flowFor(orderId);
+    if (role != '판매자' || order == null || order.product.productName != '일반 도장' || order.status == '모의 취소' || flow.generalProductionStarted) return false;
+    if (!await _orderRepository.updateOrderStatus(orderId, '제작 중', changedBy: order.sellerId, description: '일반 도장 제작을 시작했습니다.')) return false;
+    _orders = await _orderRepository.getOrders();
+    await _loadOrderConversation(orderId);
+    return true;
+  }
+
+  Future<int?> registerFinishedProduct(String orderId) async {
+    if (role != '판매자' || selectedOrderId != orderId || !_mutatingFinishedOrders.add(orderId)) return null;
+    try {
+      final order = await _orderRepository.getOrderById(orderId);
+      final flow = flowFor(orderId);
+      final allowed = order?.product.productName == '일반 도장' ? flow.generalProductionStarted : flow.proposalApproved;
+      final latest = flow.latestFinishedProduct;
+      if (order == null || order.status == '모의 취소' || !allowed || flow.finishedProductApproved || flow.finishedProductSample.trim().isEmpty ||
+          (flow.finishedProductUploaded && !flow.finishedProductRevisionRequested && latest?['sample'] == flow.finishedProductSample && latest?['description'] == flow.finishedProductDescription.trim())) return null;
+      final version = flow.finishedProductVersion + 1;
+      final now = DateTime.now();
+      await _conversationRepository.addAttachment(Attachment(attachmentId: 'FIN-$orderId-v$version', orderId: orderId,
+        fileName: flow.finishedProductSample, description: flow.finishedProductDescription.trim(), samplePath: 'assets/samples/acorn.jpg',
+        type: '완성품', uploaderId: order.sellerId, uploadedAt: now, version: version));
+      await _loadOrderConversation(orderId);
+      await _syncOrderStatuses();
+      return version;
+    } finally { _mutatingFinishedOrders.remove(orderId); }
+  }
+
+  Future<bool> requestFinishedProductRevision(String orderId, String comment) async {
+    if (role != '구매자' || selectedOrderId != orderId || comment.trim().isEmpty || !_mutatingFinishedOrders.add(orderId)) return false;
+    try {
+      final order = await _orderRepository.getOrderById(orderId);
+      final flow = flowFor(orderId);
+      final id = flow.latestFinishedProduct?['attachmentId'] as String?;
+      if (order == null || order.status == '모의 취소' || id == null || flow.finishedProductApproved || flow.finishedProductRevisionRequested) return false;
+      final now = DateTime.now();
+      await _conversationRepository.addApproval(Approval(approvalId: 'APR-FIN-REV-${now.microsecondsSinceEpoch}', orderId: orderId,
+        targetType: 'attachment', targetId: id, approvalType: 'finishedProduct', approvalStatus: 'revisionRequested',
+        approvedBy: order.buyerId, comment: comment.trim(), approvedAt: now));
+      await _loadOrderConversation(orderId);
+      await _syncOrderStatuses();
+      return true;
+    } finally { _mutatingFinishedOrders.remove(orderId); }
+  }
+
+  Future<bool> approveFinishedProduct(String orderId, int version) async {
+    if (role != '구매자' || selectedOrderId != orderId || !_mutatingFinishedOrders.add(orderId)) return false;
+    try {
+      final order = await _orderRepository.getOrderById(orderId);
+      final flow = flowFor(orderId);
+      final item = flow.latestFinishedProduct;
+      final id = item?['attachmentId'] as String?;
+      if (order == null || order.status == '모의 취소' || id == null || version != flow.finishedProductVersion || item?['version'] != version || flow.finishedProductRevisionRequested || flow.finishedProductApproved) return false;
+      final now = DateTime.now();
+      await _conversationRepository.addApproval(Approval(approvalId: 'APR-FIN-OK-${now.microsecondsSinceEpoch}', orderId: orderId,
+        targetType: 'attachment', targetId: id, approvalType: 'finishedProduct', approvalStatus: 'approved', approvedBy: order.buyerId,
+        comment: '완성품 v$version', approvedAt: now));
+      if (!await _orderRepository.updateOrderStatus(orderId, '발송 대기', changedBy: order.buyerId, description: '구매자가 최신 완성품을 확정했습니다.')) {
+        throw StateError('완성품 승인 상태를 저장하지 못했습니다.');
+      }
+      _orders = await _orderRepository.getOrders();
+      await _loadOrderConversation(orderId);
+      return true;
+    } finally { _mutatingFinishedOrders.remove(orderId); }
+  }
+
+  Future<bool> changeDeliveryStatus(String orderId, {required bool arrival}) async {
+    if (selectedOrderId != orderId) return false;
+    if (!_mutatingFinishedOrders.add(orderId)) return false;
+    try {
+      final order = await _orderRepository.getOrderById(orderId);
+      final flow = flowFor(orderId);
+      if (order == null || order.status == '모의 취소') return false;
+      if (arrival ? role != '구매자' || order.status != '배송 중' || flow.received : role != '판매자' || order.status != '발송 대기' || !flow.finishedProductApproved || flow.shipped) return false;
+      if (!await _orderRepository.updateOrderStatus(orderId, arrival ? '주문 완료' : '배송 중', changedBy: arrival ? order.buyerId : order.sellerId,
+          description: arrival ? '구매자가 상품 도착을 확인했습니다.' : '판매자가 주문 발송을 완료했습니다.')) return false;
+      _orders = await _orderRepository.getOrders();
+      await _loadOrderConversation(orderId);
+      return true;
+    } finally { _mutatingFinishedOrders.remove(orderId); }
+  }
+
+  Future<bool> saveProductionIssue(String orderId) async {
+    if (role != '판매자' || selectedOrderId != orderId || !_mutatingFinishedOrders.add(orderId)) return false;
+    try {
+      final order = await _orderRepository.getOrderById(orderId);
+      final flow = flowFor(orderId);
+      final reason = flow.productionBlockReasonDraft.trim();
+      final alternative = flow.alternativeProposalDraft.trim();
+      if (order == null || order.status == '모의 취소' || !canManageProductionIssue(orderId) || reason.isEmpty || alternative.isEmpty || await _orderRepository.getProductionIssueByOrderId(orderId) != null) return false;
+      final now = DateTime.now();
+      await _orderRepository.addProductionIssue(ProductionIssue(issueId: 'ISSUE-$orderId-${now.microsecondsSinceEpoch}', orderId: orderId,
+        reason: reason, alternative: alternative, sellerId: order.sellerId, createdAt: now));
+      await _loadOrderConversation(orderId);
+      notifyListeners();
+      return true;
+    } finally { _mutatingFinishedOrders.remove(orderId); }
+  }
+
+  Future<bool> cancelMockOrder(String orderId) async {
+    if (role != '판매자' || selectedOrderId != orderId || !_mutatingFinishedOrders.add(orderId)) return false;
+    try {
+      final order = await _orderRepository.getOrderById(orderId);
+      final issue = await _orderRepository.getProductionIssueByOrderId(orderId);
+      if (order == null || order.status == '모의 취소' || issue == null || !canManageProductionIssue(orderId)) return false;
+      if (!await _orderRepository.updateOrderStatus(orderId, '모의 취소', changedBy: order.sellerId,
+          description: '제작 불가: ${issue.reason}\n대안 안내: ${issue.alternative}\n고객 협의 후 취소')) return false;
+      _orders = await _orderRepository.getOrders();
+      await _loadOrderConversation(orderId);
+      return true;
+    } finally { _mutatingFinishedOrders.remove(orderId); }
+  }
+
   int _nextAvailableMockOrderNumber() {
     var number = 1;
     while (_orders.any((order) =>
@@ -729,6 +928,7 @@ class PreviewState extends ChangeNotifier {
   }
 
   bool canManageProductionIssue(String id) {
+    if (!_orders.any((order) => order.orderId == id)) return false;
     final f = flowFor(id);
     return f.registered && !f.mockCanceled && !f.started && !f.proposalRegistered &&
         !f.proposalApproved && !f.generalProductionStarted &&
@@ -739,6 +939,11 @@ class PreviewState extends ChangeNotifier {
 
   // 주문별 진행 상황에 따라 현재 주문 상태를 반환합니다.
   String statusForOrder(String orderId) {
+    final matches = _orders.where((order) => order.orderId == orderId);
+    return matches.isEmpty ? '주문을 찾을 수 없음' : matches.first.status;
+  }
+
+  String _expectedStatusForOrder(String orderId) {
     final flow = flowFor(orderId);
     if (flow.mockCanceled) return '모의 취소';
 
@@ -787,7 +992,6 @@ class PreviewState extends ChangeNotifier {
 
   // 선택한 주문에 속한 원본 자료, 시안, 완성품의 등록 이력을 구성합니다.
   List<PreviewFileAsset> filesForOrder(String orderId) {
-    final flow = flowFor(orderId);
     final files = <PreviewFileAsset>[];
 
     for (final attachment in _attachmentsByOrder[orderId] ?? const []) {
@@ -866,21 +1070,27 @@ class PreviewState extends ChangeNotifier {
       ));
     }
 
-    for (final snapshot in flow.finishedProductHistory) {
-      final version = snapshot['version'] as int? ?? 1;
+    for (final attachment in attachments.where((item) => item.type == '완성품')) {
+      final approvalsForFile = approvals.where((item) =>
+          item.targetType == 'attachment' && item.targetId == attachment.attachmentId &&
+          item.approvalType == 'finishedProduct' && item.approvalStatus == 'approved').toList()
+        ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
+      final approved = approvalsForFile.isEmpty ? null : approvalsForFile.last;
+      final version = attachment.version;
       files.add(PreviewFileAsset(
-        id: 'FIN-$orderId-v$version',
+        id: attachment.attachmentId,
         orderId: orderId,
         family: 'finished',
         category: '완성품',
         title: '완성품',
-        sample: snapshot['sample'] as String? ?? '완성품 v$version',
-        description: snapshot['description'] as String? ?? '',
+        sample: attachment.fileName,
+        description: attachment.description,
         version: version,
         uploader: '판매자',
-        createdAt: snapshot['registeredAt'] as DateTime?,
-        approvedBy: snapshot['approvedBy'] as String?,
-        approvedAt: snapshot['approvedAt'] as DateTime?,
+        createdAt: attachment.uploadedAt,
+        approvedBy: approved == null ? null : order.isEmpty ? approved.approvedBy : order.first.buyerName,
+        approvedAt: approved?.approvedAt,
+        samplePath: attachment.samplePath,
       ));
     }
     return files;
@@ -1118,6 +1328,11 @@ class PreviewState extends ChangeNotifier {
       orderDate: completedAt,
     );
     await _orderRepository.addOrder(order);
+    await _orderRepository.addStatusHistory(StatusHistory(
+      historyId: 'STATUS-$id-${completedAt.microsecondsSinceEpoch}', orderId: id,
+      previousStatus: '', newStatus: order.status, changedBy: order.buyerId,
+      changedAt: completedAt, description: '모의 결제가 완료되어 주문이 생성되었습니다.',
+    ));
     _orders = await _orderRepository.getOrders();
     orderFlows[id] = PreviewOrderFlow(
       generalDesignAtOrder: productName == _previewOrderSeeds[1]['product']
@@ -1141,17 +1356,22 @@ class PreviewState extends ChangeNotifier {
 
   Future<void> _syncOrderStatuses() async {
     for (final order in _orders) {
-      final status = statusForOrder(order.orderId);
+      final status = _expectedStatusForOrder(order.orderId);
       if (status != order.status) {
         await _orderRepository.updateOrderStatus(
           order.orderId,
           status,
-          changedBy: role,
-          description: 'UI workflow status synchronized to order repository',
+          changedBy: role == '판매자' ? order.sellerId : order.buyerId,
+          description: '주문 진행 상태가 변경되었습니다: $status',
         );
       }
     }
     _orders = await _orderRepository.getOrders();
+    for (final order in _orders) {
+      _statusHistoriesByOrder[order.orderId] = await _orderRepository.getStatusHistoriesByOrderId(order.orderId);
+      _syncProgress(order.orderId);
+    }
+    notifyListeners();
   }
 }
 
@@ -1520,16 +1740,7 @@ class UiPageState extends State<UiPage> {
       if (f.productionBlockReasonDraft.trim().isEmpty || f.alternativeProposalDraft.trim().isEmpty) {
         _showProposalMessage('제작이 어려운 부분과 대안을 모두 입력해주세요.'); return;
       }
-      final now = DateTime.now();
-      final reason = f.productionBlockReasonDraft.trim();
-      final alternative = f.alternativeProposalDraft.trim();
-      preview.update(() {
-        f.productionBlockReason = reason;
-        f.alternativeProposal = alternative;
-        f.alternativeSentAt = now;
-        f.productionRecords.add(PreviewOrderRecord(title: '대체 제작 안내',
-          details: '제작이 어려운 부분: $reason\n제안 대안: $alternative', createdAt: now));
-      });
+      if (!await preview.saveProductionIssue(preview.selectedOrderId)) return;
       return;
     }
     if (id == 'F12' && label == '협의 후 모의 취소') {
@@ -1550,14 +1761,7 @@ class UiPageState extends State<UiPage> {
           !preview.canManageProductionIssue(preview.selectedOrderId) || f.alternativeSentAt == null) {
         _showProposalMessage('해당 주문의 대안 안내와 취소 협의를 확인해주세요.'); return;
       }
-      final now = DateTime.now();
-      final reason = f.productionBlockReason;
-      final alternative = f.alternativeProposal;
-      preview.update(() {
-        f.mockCanceled = true; f.mockCanceledAt = now;
-        f.productionRecords.add(PreviewOrderRecord(title: '협의 후 모의 주문 취소',
-          details: '제작 불가: $reason\n대안 안내: $alternative\n고객 협의 후 취소', createdAt: now));
-      });
+      if (!await preview.cancelMockOrder(preview.selectedOrderId)) return;
       Navigator.of(context).pop(); return;
     }
 
@@ -1875,10 +2079,7 @@ class UiPageState extends State<UiPage> {
         return true;
       }
 
-      preview.update(() {
-        flow.shipped = true;
-        flow.shippedAt = DateTime.now();
-      });
+      if (!await preview.changeDeliveryStatus(orderId, arrival: false)) return true;
       Navigator.of(context).pop();
       return true;
     }
@@ -1899,10 +2100,7 @@ class UiPageState extends State<UiPage> {
         return true;
       }
 
-      preview.update(() {
-        flow.received = true;
-        flow.receivedAt = DateTime.now();
-      });
+      if (!await preview.changeDeliveryStatus(orderId, arrival: true)) return true;
       Navigator.of(context).pop();
       return true;
     }
@@ -1985,7 +2183,7 @@ class UiPageState extends State<UiPage> {
         return true;
       }
 
-      preview.update(() => flow.generalProductionStarted = true);
+      if (!await preview.startGeneralProduction(preview.selectedOrderId)) return true;
       _showProposalMessage('일반 도장 제작을 시작했어요.');
       return true;
     }
@@ -2077,35 +2275,8 @@ class UiPageState extends State<UiPage> {
           return true;
         }
 
-        // 새로운 버전 및 등록 시각 생성
-        final nextVersion =
-            flow.finishedProductVersion + 1;
-
-        final registeredAt = DateTime.now();
-
-        // 등록 시점의 완성품 정보를 별도로 저장합니다.
-        final snapshot = <String, Object>{
-          'version': nextVersion,
-          'sample': flow.finishedProductSample,
-          'description':
-              flow.finishedProductDescription.trim(),
-          'registeredAt': registeredAt,
-        };
-
-        preview.update(() {
-          flow.finishedProductUploaded = true;
-          flow.finishedProductVersion = nextVersion;
-          flow.finishedProductUploadedAt = registeredAt;
-
-          flow.latestFinishedProduct = snapshot;
-
-          flow.finishedProductHistory.add(
-            Map<String, Object>.from(snapshot),
-          );
-
-          // 수정 요청 상태 해제
-          flow.finishedProductRevisionRequested = false;
-        });
+        final nextVersion = await preview.registerFinishedProduct(preview.selectedOrderId);
+        if (nextVersion == null) return true;
 
         _showProposalMessage(
           '완성품 v$nextVersion을 등록했어요.',
@@ -2202,30 +2373,7 @@ class UiPageState extends State<UiPage> {
           return true;
         }
 
-        // 완성품 승인 정보를 주문별 버전 이력에도 보존합니다.
-        final approvedAt = DateTime.now();
-        final approvedSnapshot = Map<String, Object>.from(latest)
-          ..['approvedBy'] = '구매자'
-          ..['approvedAt'] = approvedAt;
-        final historyIndex = flow.finishedProductHistory.indexWhere(
-          (item) => item['version'] == flow.finishedProductVersion,
-        );
-        preview.update(() {
-          flow.finishedProductApproved = true;
-
-          flow.finishedProductApprovedVersion =
-              flow.finishedProductVersion;
-
-          flow.finishedProductApprovedAt = approvedAt;
-
-          flow.approvedFinishedProduct =
-              approvedSnapshot;
-          flow.latestFinishedProduct = approvedSnapshot;
-          if (historyIndex >= 0) {
-            flow.finishedProductHistory[historyIndex] =
-                Map<String, Object>.from(approvedSnapshot);
-          }
-        });
+        if (!await preview.approveFinishedProduct(preview.selectedOrderId, preview.pendingFinishedProductVersion!)) return true;
 
         _showProposalMessage(
           '완성품을 확정했어요. 발송을 기다려주세요.',
@@ -2357,11 +2505,7 @@ class UiPageState extends State<UiPage> {
       return;
     }
 
-    // 주문별 완성품 수정 요청 저장
-    preview.update(() {
-      flow.finishedProductRevisionRequested = true;
-      flow.finishedProductRevisionNote = result;
-    });
+    if (!await preview.requestFinishedProductRevision(orderId, result)) return;
 
     _showProposalMessage(
       '완성품 수정 요청을 전달했어요.',

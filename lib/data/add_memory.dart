@@ -5,6 +5,7 @@ import '../models/proposal.dart';
 import '../models/attachment.dart';
 import '../models/approval.dart';
 import '../models/status_history.dart';
+import '../models/production_issue.dart';
 
 // 앱 전체에서 공유하는 임시 데이터를 관리하는 파일입니다.
 // 구매자와 판매자 화면에서 동일한 주문 및 소통 데이터를 사용할 수 있도록 합니다.
@@ -27,6 +28,9 @@ class AppMemory {
 
   // 주문 상태 변경 이력 저장 공간
   static final List<StatusHistory> statusHistories = [];
+
+  // 제작 불가 안내는 주문별로 한 번 저장합니다.
+  static final List<ProductionIssue> productionIssues = [];
 
   // 주문 데이터 추가
   static void addOrder(Order order) {
@@ -194,6 +198,7 @@ class AppMemory {
 
   // 주문 상태 변경 이력 추가
   static void addStatusHistory(StatusHistory history) {
+    if (statusHistories.any((item) => item.historyId == history.historyId)) return;
     statusHistories.add(history);
   }
 
@@ -211,6 +216,20 @@ class AppMemory {
         .toList();
   }
 
+  static void addProductionIssue(ProductionIssue issue) {
+    productionIssues.add(issue);
+  }
+
+  static List<ProductionIssue> getProductionIssues() =>
+      List.unmodifiable(productionIssues);
+
+  static ProductionIssue? getProductionIssueByOrderId(String orderId) {
+    for (final issue in productionIssues) {
+      if (issue.orderId == orderId) return issue;
+    }
+    return null;
+  }
+
   // 모든 임시 데이터 초기화
   static void clearAll() {
     orders.clear();
@@ -219,5 +238,6 @@ class AppMemory {
     attachments.clear();
     approvals.clear();
     statusHistories.clear();
+    productionIssues.clear();
   }
 }

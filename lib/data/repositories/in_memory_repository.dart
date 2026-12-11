@@ -7,6 +7,8 @@ import '../../models/message.dart';
 import '../../models/proposal.dart';
 import '../../models/attachment.dart';
 import '../../models/approval.dart';
+import '../../models/production_issue.dart';
+import '../../models/status_history.dart';
 
 import '../add_memory.dart';
 import 'order_repository.dart';
@@ -66,6 +68,41 @@ class InMemoryRepository
       description: description,
     );
   }
+
+  @override
+  Future<void> addStatusHistory(StatusHistory history) async {
+    if (AppMemory.getOrderById(history.orderId) == null) {
+      throw Exception('상태 변경 이력과 연결된 주문을 찾을 수 없습니다.');
+    }
+    if (AppMemory.getStatusHistoriesByOrderId(history.orderId)
+        .any((item) => item.historyId == history.historyId)) {
+      throw Exception('이미 등록된 상태 변경 이력 ID입니다.');
+    }
+    AppMemory.addStatusHistory(history);
+  }
+
+  @override
+  Future<List<StatusHistory>> getStatusHistoriesByOrderId(String orderId) async {
+    final histories = AppMemory.getStatusHistoriesByOrderId(orderId)
+      ..sort((a, b) => a.changedAt.compareTo(b.changedAt));
+    return List.unmodifiable(histories);
+  }
+
+  @override
+  Future<void> addProductionIssue(ProductionIssue issue) async {
+    if (AppMemory.getOrderById(issue.orderId) == null) {
+      throw Exception('제작 불가 기록과 연결된 주문을 찾을 수 없습니다.');
+    }
+    if (AppMemory.getProductionIssueByOrderId(issue.orderId) != null ||
+        AppMemory.getProductionIssues().any((item) => item.issueId == issue.issueId)) {
+      throw Exception('이미 제작 불가 안내를 등록한 주문입니다.');
+    }
+    AppMemory.addProductionIssue(issue);
+  }
+
+  @override
+  Future<ProductionIssue?> getProductionIssueByOrderId(String orderId) async =>
+      AppMemory.getProductionIssueByOrderId(orderId);
 
   // 메시지 데이터 추가
   @override
