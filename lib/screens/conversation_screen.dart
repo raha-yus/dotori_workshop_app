@@ -4,7 +4,7 @@ import '../constants/app_constants.dart';
 import '../notion_ui/screens/e17_screen.dart' as standard_ui;
 import '../notion_ui/screens/f02_screen.dart' as seller_ui;
 
-import '07_proposal_screen.dart';
+import 'proposal_screen.dart';
 
 // 구매자와 판매자의 주문 관련 소통 화면입니다.
 // 팀원이 제작한 Notion UI를 재사용합니다.

@@ -116,6 +116,9 @@ class AppMemory {
 
   // 메시지 데이터 추가
   static void addMessage(Message message) {
+    if (messages.any((item) => item.messageId == message.messageId)) {
+      throw Exception('이미 등록된 메시지 ID입니다.');
+    }
     messages.add(message);
   }
 

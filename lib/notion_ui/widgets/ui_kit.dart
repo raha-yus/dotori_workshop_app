@@ -758,7 +758,9 @@ class PreviewState extends ChangeNotifier {
       final allowed = order?.product.productName == '일반 도장' ? flow.generalProductionStarted : flow.proposalApproved;
       final latest = flow.latestFinishedProduct;
       if (order == null || order.status == '모의 취소' || !allowed || flow.finishedProductApproved || flow.finishedProductSample.trim().isEmpty ||
-          (flow.finishedProductUploaded && !flow.finishedProductRevisionRequested && latest?['sample'] == flow.finishedProductSample && latest?['description'] == flow.finishedProductDescription.trim())) return null;
+          (flow.finishedProductUploaded && !flow.finishedProductRevisionRequested && latest?['sample'] == flow.finishedProductSample && latest?['description'] == flow.finishedProductDescription.trim())) {
+        return null;
+      }
       final version = flow.finishedProductVersion + 1;
       final now = DateTime.now();
       await _conversationRepository.addAttachment(Attachment(attachmentId: 'FIN-$orderId-v$version', orderId: orderId,
@@ -817,7 +819,9 @@ class PreviewState extends ChangeNotifier {
       if (order == null || order.status == '모의 취소') return false;
       if (arrival ? role != '구매자' || order.status != '배송 중' || flow.received : role != '판매자' || order.status != '발송 대기' || !flow.finishedProductApproved || flow.shipped) return false;
       if (!await _orderRepository.updateOrderStatus(orderId, arrival ? '주문 완료' : '배송 중', changedBy: arrival ? order.buyerId : order.sellerId,
-          description: arrival ? '구매자가 상품 도착을 확인했습니다.' : '판매자가 주문 발송을 완료했습니다.')) return false;
+          description: arrival ? '구매자가 상품 도착을 확인했습니다.' : '판매자가 주문 발송을 완료했습니다.')) {
+        return false;
+      }
       _orders = await _orderRepository.getOrders();
       await _loadOrderConversation(orderId);
       return true;
@@ -848,7 +852,9 @@ class PreviewState extends ChangeNotifier {
       final issue = await _orderRepository.getProductionIssueByOrderId(orderId);
       if (order == null || order.status == '모의 취소' || issue == null || !canManageProductionIssue(orderId)) return false;
       if (!await _orderRepository.updateOrderStatus(orderId, '모의 취소', changedBy: order.sellerId,
-          description: '제작 불가: ${issue.reason}\n대안 안내: ${issue.alternative}\n고객 협의 후 취소')) return false;
+          description: '제작 불가: ${issue.reason}\n대안 안내: ${issue.alternative}\n고객 협의 후 취소')) {
+        return false;
+      }
       _orders = await _orderRepository.getOrders();
       await _loadOrderConversation(orderId);
       return true;
@@ -1741,6 +1747,7 @@ class UiPageState extends State<UiPage> {
         _showProposalMessage('제작이 어려운 부분과 대안을 모두 입력해주세요.'); return;
       }
       if (!await preview.saveProductionIssue(preview.selectedOrderId)) return;
+      if (!mounted) return;
       return;
     }
     if (id == 'F12' && label == '협의 후 모의 취소') {
@@ -1751,6 +1758,7 @@ class UiPageState extends State<UiPage> {
       preview.pendingMockCancelOrderId = preview.selectedOrderId;
       try { await openUiModal(context, 'F13', true); }
       finally { preview.pendingMockCancelOrderId = null; }
+      if (!mounted) return;
       if (mounted && f.mockCanceled) go('G07');
       return;
     }
@@ -1762,17 +1770,21 @@ class UiPageState extends State<UiPage> {
         _showProposalMessage('해당 주문의 대안 안내와 취소 협의를 확인해주세요.'); return;
       }
       if (!await preview.cancelMockOrder(preview.selectedOrderId)) return;
+      if (!mounted) return;
       Navigator.of(context).pop(); return;
     }
 
     // 배송 버튼은 일반 화면 이동보다 먼저 주문별 상태를 검사합니다.
     if (await _actDelivery(label)) return;
+    if (!mounted) return;
 
     // 완성품 관련 버튼을 우선 처리합니다.
     if (await _actFinishedProduct(label)) return;
+    if (!mounted) return;
 
     // 기존 시안 관련 버튼을 처리합니다.
     if (await _actProposal(label)) return;
+    if (!mounted) return;
     
     if (label == '수정 요청' || label == '질문하기') {
       feedback(label == '수정 요청' ? '수정부분 문의 하기\n' : '완성품에 대해 질문드려요.\n');
@@ -1781,6 +1793,7 @@ class UiPageState extends State<UiPage> {
     if (id == 'E01' && label == '내장 샘플 선택') {
       preview.beginSampleSelection();
       await openUiModal(context, 'E02', false);
+      if (!mounted) return;
       return;
     }
     if (id == 'E02' && label == '이 샘플 선택') {
@@ -1815,6 +1828,7 @@ class UiPageState extends State<UiPage> {
           ]),
         )),
       );
+      if (!mounted) return;
       return;
     }
     
@@ -1839,6 +1853,7 @@ class UiPageState extends State<UiPage> {
 
       // 상품별 옵션창을 하단 모달로 표시합니다.
       await openUiModal(context, target, false);
+      if (!mounted) return;
       return;
     }
 
@@ -1968,6 +1983,7 @@ class UiPageState extends State<UiPage> {
     if (route != null) {
       if (['E07', 'E12', 'E15', 'F10', 'F13'].contains(route)) {
         await openUiModal(context, route, true);
+        if (!mounted) return;
       } else { go(route); }
       return;
     }
@@ -2080,6 +2096,7 @@ class UiPageState extends State<UiPage> {
       }
 
       if (!await preview.changeDeliveryStatus(orderId, arrival: false)) return true;
+      if (!mounted) return true;
       Navigator.of(context).pop();
       return true;
     }
@@ -2101,6 +2118,7 @@ class UiPageState extends State<UiPage> {
       }
 
       if (!await preview.changeDeliveryStatus(orderId, arrival: true)) return true;
+      if (!mounted) return true;
       Navigator.of(context).pop();
       return true;
     }
@@ -2588,7 +2606,7 @@ class UiPageState extends State<UiPage> {
         ? <Widget>[]
         : isFinishedProductPage || isDeliveryPage
         ? proposalBaseContent
-            .where((child) => child is UiProgress)
+            .whereType<UiProgress>()
             .toList()
         : proposalBaseContent;
     final body = Form(key: form, child: LayoutBuilder(builder: (context, constraints) {
@@ -3056,10 +3074,15 @@ class UiPageState extends State<UiPage> {
             onTap: () {
               final flow = preview.selectedFlow;
               preview.update(() {
-                if (target == 'body') flow.bodySample = name;
-                else if (target == 'stamp') flow.stampSample = name;
-                else if (target == 'B') flow.candidateBSample = name;
-                else flow.candidateASample = name;
+                if (target == 'body') {
+                  flow.bodySample = name;
+                } else if (target == 'stamp') {
+                  flow.stampSample = name;
+                } else if (target == 'B') {
+                  flow.candidateBSample = name;
+                } else {
+                  flow.candidateASample = name;
+                }
               });
               Navigator.pop(sheetContext);
             },

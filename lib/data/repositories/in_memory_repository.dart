@@ -71,12 +71,20 @@ class InMemoryRepository
 
   @override
   Future<void> addStatusHistory(StatusHistory history) async {
-    if (AppMemory.getOrderById(history.orderId) == null) {
+    final order = AppMemory.getOrderById(history.orderId);
+    if (order == null) {
       throw Exception('상태 변경 이력과 연결된 주문을 찾을 수 없습니다.');
     }
-    if (AppMemory.getStatusHistoriesByOrderId(history.orderId)
-        .any((item) => item.historyId == history.historyId)) {
+    final histories = AppMemory.getStatusHistoriesByOrderId(history.orderId)
+      ..sort((a, b) => a.changedAt.compareTo(b.changedAt));
+    if (histories.any((item) => item.historyId == history.historyId)) {
       throw Exception('이미 등록된 상태 변경 이력 ID입니다.');
+    }
+    if (history.newStatus != order.status ||
+        (histories.isEmpty && history.previousStatus.isNotEmpty) ||
+        (histories.isNotEmpty && histories.last.newStatus != history.previousStatus) ||
+        history.previousStatus == history.newStatus) {
+      throw Exception('주문 상태와 상태 변경 이력이 일치하지 않습니다.');
     }
     AppMemory.addStatusHistory(history);
   }
@@ -111,6 +119,10 @@ class InMemoryRepository
     if (AppMemory.getOrderById(message.orderId) == null) {
       throw Exception('메시지와 연결된 주문을 찾을 수 없습니다.');
     }
+    if (AppMemory.getMessagesByOrderId(message.orderId)
+        .any((item) => item.messageId == message.messageId)) {
+      throw Exception('이미 등록된 메시지 ID입니다.');
+    }
 
     AppMemory.addMessage(message);
   }
@@ -144,6 +156,12 @@ class InMemoryRepository
     if (AppMemory.getAttachmentsByOrderId(attachment.orderId)
         .any((item) => item.attachmentId == attachment.attachmentId)) {
       throw Exception('이미 등록된 첨부 자료 ID입니다.');
+    }
+    final proposalId = attachment.relatedProposalId;
+    if (proposalId != null &&
+        !AppMemory.getProposalsByOrderId(attachment.orderId)
+            .any((item) => item.proposalId == proposalId)) {
+      throw Exception('첨부 자료의 시안 연결 대상이 같은 주문에 없습니다.');
     }
 
     AppMemory.addAttachment(attachment);
@@ -185,6 +203,17 @@ class InMemoryRepository
   Future<void> addApproval(Approval approval) async {
     if (AppMemory.getOrderById(approval.orderId) == null) {
       throw Exception('승인 기록과 연결된 주문을 찾을 수 없습니다.');
+    }
+
+    final targetExists = switch (approval.targetType) {
+      'proposal' => AppMemory.getProposalsByOrderId(approval.orderId)
+          .any((item) => item.proposalId == approval.targetId),
+      'attachment' => AppMemory.getAttachmentsByOrderId(approval.orderId)
+          .any((item) => item.attachmentId == approval.targetId),
+      _ => false,
+    };
+    if (!targetExists) {
+      throw Exception('승인 대상 자료와 연결된 주문을 찾을 수 없습니다.');
     }
 
     final existingApprovals =

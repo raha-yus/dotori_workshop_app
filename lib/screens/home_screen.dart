@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_constants.dart';
 import '../notion_ui/screens/b01_screen.dart' as buyer_ui;
-import '09_seller_order_screen.dart';
+import 'seller_order_screen.dart';
 
 // 구매자와 판매자의 홈 화면을 구분합니다.
 

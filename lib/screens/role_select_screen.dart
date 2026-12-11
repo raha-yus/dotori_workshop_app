@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_constants.dart';
 import '../notion_ui/widgets/ui_kit.dart'
     show UiBrand, UiText, UiNote, preview;
-import '02_home_screen.dart';
+import 'home_screen.dart';
 
 // A02 역할 선택 디자인을 적용한 실제 앱 화면입니다.
 // 역할 선택 기능은 기존 HomeScreen 연결 방식을 유지합니다.
@@ -115,9 +115,9 @@ class RoleSelectScreen extends StatelessWidget {
       ),
     );
 
-    final VoidCallback onPressed = () {
+    void onPressed() {
       selectRole(context, role);
-    };
+    }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
