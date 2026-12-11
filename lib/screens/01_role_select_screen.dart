@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_constants.dart';
+import '../notion_ui/widgets/ui_kit.dart'
+    show UiBrand, UiText, UiNote;
 import '02_home_screen.dart';
 
+// A02 역할 선택 디자인을 적용한 실제 앱 화면입니다.
+// 역할 선택 기능은 기존 HomeScreen 연결 방식을 유지합니다.
 class RoleSelectScreen extends StatelessWidget {
   const RoleSelectScreen({super.key});
 
@@ -11,7 +15,7 @@ class RoleSelectScreen extends StatelessWidget {
   static const olive = Color(0xFF70783E);
   static const borderColor = Color(0xFFE2DACC);
 
-  // 기존 역할 전달·화면 이동 유지
+  // 구매자 또는 판매자를 선택하면 해당 역할의 홈 화면으로 이동합니다.
   void selectRole(BuildContext context, String role) {
     Navigator.push(
       context,
@@ -28,69 +32,45 @@ class RoleSelectScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: 40,
+            ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 원본 로고 연결 전 임시 표시
-                  const Center(
-                    child: CircleAvatar(
-                      radius: 42,
-                      backgroundColor: Color(0xFFEFEFDF),
-                      child: Text('🌰', style: TextStyle(fontSize: 42)),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    '도토리 공방',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: brown,
-                      fontSize: 30,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    '작은 도장, 나만의 이야기',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: olive, fontSize: 16),
-                  ),
-                  const SizedBox(height: 40),
-                  const Text(
+                  // Notion UI의 기존 로고를 사용합니다.
+                  const UiBrand(small: true),
+
+                  const UiText(
                     '어떤 역할로 시작할까요?',
-                    style: TextStyle(
-                      color: brown,
-                      fontSize: 21,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    level: 2,
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    '이용할 역할을 선택해주세요.',
-                    style: TextStyle(color: brown, fontSize: 14),
-                  ),
-                  const SizedBox(height: 24),
 
+                  // 구매자 선택 카드
                   _roleCard(
-                    title: '구매자로 시작하기',
-                    description: '도장을 고르고 나만의 제작을 의뢰해요.',
-                    icon: Icons.shopping_bag_outlined,
-                    onTap: () {
-                      selectRole(context, AppConstants.buyerRole);
-                    },
+                    context,
+                    title: '구매자',
+                    description: '상품 주문과 시안 확인을 체험해요.',
+                    buttonText: '구매자로 시작',
+                    role: AppConstants.buyerRole,
+                    secondary: false,
                   ),
-                  const SizedBox(height: 16),
 
+                  // 판매자 선택 카드
                   _roleCard(
-                    title: '판매자로 시작하기',
-                    description: '주문을 확인하고 제작 과정을 관리해요.',
-                    icon: Icons.handyman_outlined,
-                    onTap: () {
-                      selectRole(context, AppConstants.sellerRole);
-                    },
+                    context,
+                    title: '판매자',
+                    description: '자료 확인부터 제작·발송까지 관리해요.',
+                    buttonText: '판매자로 시작',
+                    role: AppConstants.sellerRole,
+                    secondary: true,
+                  ),
+
+                  const UiNote(
+                    '역할을 바꿔도 같은 주문과 대화가 유지돼요.',
                   ),
                 ],
               ),
@@ -101,64 +81,65 @@ class RoleSelectScreen extends StatelessWidget {
     );
   }
 
-  Widget _roleCard({
+  // A02의 UiCard 디자인을 재현한 역할 선택 카드입니다.
+  Widget _roleCard(
+    BuildContext context, {
     required String title,
     required String description,
-    required IconData icon,
-    required VoidCallback onTap,
+    required String buttonText,
+    required String role,
+    required bool secondary,
   }) {
-    return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: borderColor),
+    final buttonStyle = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(
+        Size(double.infinity, 48),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFEFDF),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: olive, size: 26),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: brown,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      description,
-                      style: const TextStyle(
-                        color: brown,
-                        fontSize: 13,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(Icons.chevron_right, color: olive),
-            ],
-          ),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
         ),
+      ),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 12,
+        ),
+      ),
+    );
+
+    final VoidCallback onPressed = () {
+      selectRole(context, role);
+    };
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFDF8),
+        border: Border.all(color: borderColor),
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          UiText(title, level: 3),
+          UiText(description),
+
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: secondary
+                ? OutlinedButton(
+                    style: buttonStyle,
+                    onPressed: onPressed,
+                    child: Text(buttonText),
+                  )
+                : FilledButton(
+                    style: buttonStyle,
+                    onPressed: onPressed,
+                    child: Text(buttonText),
+                  ),
+          ),
+        ],
       ),
     );
   }

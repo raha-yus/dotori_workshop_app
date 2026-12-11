@@ -1,9 +1,21 @@
-// 주문 과정에서 사용하는 파일을 확인하고 관리하는 화면입니다.
-// 주문 관련 파일이나 디자인 자료 등을 확인할 수 있도록 합니다.
+import 'package:flutter/material.dart';
+import '../notion_ui/screens/d03_screen.dart' as file_ui;
 
-// TODO: 등록된 파일 목록을 표시합니다.
-// TODO: 파일을 추가하거나 확인하는 UI를 구성합니다.
-// TODO: 파일 정보가 주문과 연결되도록 구성합니다.
+// 주문 과정에서 사용하는 파일을 확인하고 관리하는 화면입니다.
+// 팀원이 제작한 D03 파일함 UI를 재사용합니다.
 //
-// 참고: 실제 파일 업로드 서버가 없는 모의 앱이므로
-// 구현 범위에 따라 파일명, 경로 또는 가상 파일 정보로 기능을 시뮬레이션합니다.
+// TODO: 주문별 파일 목록을 조회합니다.
+// TODO: Attachment 모델과 AppMemory를 연결합니다.
+// TODO: 파일 추가 및 자료 확인 기능을 구현합니다.
+// TODO: 파일 정보와 주문 정보를 연결합니다.
+//
+// 실제 파일 업로드 대신 내장 자료 및 가상 파일 정보를 활용합니다.
+
+class FileBoxScreen extends StatelessWidget {
+  const FileBoxScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const file_ui.D03Screen();
+  }
+}
