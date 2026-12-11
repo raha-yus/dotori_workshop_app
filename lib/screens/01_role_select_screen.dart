@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_constants.dart';
 import '../notion_ui/widgets/ui_kit.dart'
-    show UiBrand, UiText, UiNote;
+    show UiBrand, UiText, UiNote, preview;
 import '02_home_screen.dart';
 
 // A02 역할 선택 디자인을 적용한 실제 앱 화면입니다.
@@ -17,6 +17,14 @@ class RoleSelectScreen extends StatelessWidget {
 
   // 구매자 또는 판매자를 선택하면 해당 역할의 홈 화면으로 이동합니다.
   void selectRole(BuildContext context, String role) {
+    // Notion UI에서 사용하는 역할 정보를 변경합니다.
+    preview.update(() {
+      preview.role = role == AppConstants.buyerRole
+          ? '구매자'
+          : '판매자';
+    });
+
+    // 선택한 역할의 홈 화면으로 이동합니다.
     Navigator.push(
       context,
       MaterialPageRoute(

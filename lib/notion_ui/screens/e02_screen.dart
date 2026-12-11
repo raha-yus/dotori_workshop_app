@@ -16,9 +16,9 @@ class E02Screen extends StatelessWidget {
             const UiArt("몸체 샘플 03",body: true),
             const UiArt("도장면 샘플 04",body: false)
           ]),
-      UiCard("선택한 자료",<Widget>[
+      /*UiCard("선택한 자료",<Widget>[
             const UiRow("그림 샘플 01","✓")
-          ])
+          ])*/
     ]
   );
 }
