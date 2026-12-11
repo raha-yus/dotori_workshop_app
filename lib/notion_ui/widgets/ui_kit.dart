@@ -1,4 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
+import '../../data/repositories/in_memory_repository.dart';
+import '../../data/repositories/order_repository.dart';
+import '../../models/order.dart';
+import '../../models/product.dart';
 
 const ivory = Color(0xFFFBF9F3);
 const brown = Color(0xFF432E20);
@@ -24,10 +31,12 @@ ThemeData dotoriTheme() => ThemeData(
   ),
 );
 
-// UI preview state only. Production Order/Repository data is intentionally separate.
-const List<Map<String, Object>> previewOrders = [
+// 시연 주문은 저장소 초기화에만 쓰고, 화면은 저장소의 주문을 조회합니다.
+const List<Map<String, Object>> _previewOrderSeeds = [
   {
     'id': 'DT-001',
+    'productId': 'STAMP-CUSTOM',
+    'basePrice': 20000,
     'product': '그림 맞춤 도장',
     'total': 22000,
     'status': '자료 접수',
@@ -36,6 +45,8 @@ const List<Map<String, Object>> previewOrders = [
   },
   {
     'id': 'DT-002',
+    'productId': 'STAMP-GENERAL',
+    'basePrice': 15000,
     'product': '일반 도장',
     'total': 17000,
     'status': '제작 대기',
@@ -44,6 +55,8 @@ const List<Map<String, Object>> previewOrders = [
   },
   {
     'id': 'DT-003',
+    'productId': 'STAMP-DIY',
+    'basePrice': 30000,
     'product': '전체 DIY 맞춤 도장',
     'total': 32000,
     'status': '시안 확인 중',
@@ -52,14 +65,90 @@ const List<Map<String, Object>> previewOrders = [
   },
 ];
 
+final List<Product> _productCatalog = _previewOrderSeeds
+    .map((row) => Product(
+          productId: row['productId'] as String,
+          productName: row['product'] as String,
+          description: '',
+          price: row['basePrice'] as int,
+          imagePath: '',
+        ))
+    .toList();
+
 class PreviewState extends ChangeNotifier {
+  PreviewState() {
+    _orders = _previewOrderSeeds.map(_orderFromSeed).toList();
+    unawaited(_initializeOrderRepository());
+  }
+
+  final OrderRepository _orderRepository = InMemoryRepository();
+  List<Order> _orders = [];
+  final Map<String, Map<String, Object>> _orderRoutes = {
+    for (final row in _previewOrderSeeds) row['id'] as String: row,
+  };
+
+  Product productModel(String name) => _productCatalog.firstWhere(
+        (item) => item.productName == name,
+        orElse: () => _productCatalog[0],
+      );
+
+  Order _orderFromSeed(Map<String, Object> row) {
+    final model = productModel(row['product'] as String);
+    return Order(
+      orderId: row['id'] as String,
+      product: model,
+      buyerId: 'buyer-demo',
+      buyerName: '\uB3C4\uD1A0\uB9AC \uAD6C\uB9E4\uC790',
+      sellerId: 'seller-demo',
+      sellerName: '\uB3C4\uD1A0\uB9AC \uACF5\uBC29',
+      productPrice: model.price,
+      totalPrice: row['total'] as int,
+      status: row['status'] as String,
+      orderDate: DateTime(2026, 11, 25),
+    );
+  }
+
+  Future<void> _initializeOrderRepository() async {
+    for (final row in _previewOrderSeeds) {
+      final order = _orderFromSeed(row);
+      if (await _orderRepository.getOrderById(order.orderId) == null) {
+        await _orderRepository.addOrder(order);
+      }
+    }
+    _orders = await _orderRepository.getOrders();
+    _nextMockOrderNumber = _nextAvailableMockOrderNumber();
+    notifyListeners();
+  }
+
+  int _nextAvailableMockOrderNumber() {
+    var number = 1;
+    while (_orders.any((order) =>
+        order.orderId == 'MOCK-${number.toString().padLeft(3, '0')}')) {
+      number++;
+    }
+    return number;
+  }
+
+  Map<String, Object> _orderView(Order order) {
+    final seed = _orderRoutes[order.orderId];
+    final generalName = _previewOrderSeeds[1]['product'];
+    final isGeneral = order.product.productName == generalName;
+    return {
+      'id': order.orderId,
+      'product': order.product.productName,
+      'total': order.totalPrice,
+      'status': order.status,
+      'buyerRoute': seed?['buyerRoute'] ?? (isGeneral ? 'E17' : 'E01'),
+      'sellerRoute': seed?['sellerRoute'] ?? (isGeneral ? 'F06' : 'F02'),
+    };
+  }
   String role = '구매자';
   String product = '그림 맞춤 도장';
 
   // 주문 목록에서 선택한 주문 정보는 상품 구매 옵션과 별도로 관리합니다.
   String selectedOrderId = 'DT-001';
   String selectedOrderProduct = '그림 맞춤 도장';
-  final List<Map<String, Object>> mockOrders = [];
+
   final Map<String, PreviewOrderFlow> orderFlows = {
     // 기존 시연용 주문의 초기 상태 및 샘플 정보
     'DT-001': PreviewOrderFlow(
@@ -85,7 +174,10 @@ class PreviewState extends ChangeNotifier {
   int _nextMockOrderNumber = 1;
 
   List<Map<String, Object>> get allOrders =>
-      [...previewOrders, ...mockOrders];
+      _orders.map(_orderView).toList(growable: false);
+
+  DateTime orderDateFor(String orderId) =>
+      _orders.firstWhere((order) => order.orderId == orderId).orderDate;
 
   Map<String, Object> get selectedOrder =>
       orderFor(selectedOrderId);
@@ -360,10 +452,9 @@ class PreviewState extends ChangeNotifier {
         () => PreviewOrderFlow(),
       );
 
-  Map<String, Object> orderFor(String orderId) =>
-      allOrders.firstWhere(
+  Map<String, Object> orderFor(String orderId) => allOrders.firstWhere(
         (order) => order['id'] == orderId,
-        orElse: () => previewOrders.first,
+        orElse: () => _orderView(_orders.first),
       );
 
   // 상품별 옵션 선택 정보입니다.
@@ -379,11 +470,7 @@ class PreviewState extends ChangeNotifier {
   final Map<String, String> fields = {};
   final Map<String, List<PreviewMessage>> messages = {};
 
-  int get base => product == '일반 도장'
-      ? 15000
-      : product == '전체 DIY 맞춤 도장'
-          ? 30000
-          : 20000;
+  int get base => productModel(product).price;
 
   int get total =>
       base + (ink == '구매함 (+2,000원)' ? 2000 : 0) + 2000;
@@ -436,58 +523,81 @@ class PreviewState extends ChangeNotifier {
 
   // 새로운 모의 주문 번호를 생성합니다.
   String startMockOrder() {
-    final id =
-        'MOCK-${_nextMockOrderNumber.toString().padLeft(3, '0')}';
-
+    _nextMockOrderNumber = _nextAvailableMockOrderNumber();
+    final id = 'MOCK-${_nextMockOrderNumber.toString().padLeft(3, '0')}';
     _nextMockOrderNumber++;
     pendingPreviewOrderId = id;
-
     return id;
   }
 
   // 모의 결제가 완료된 주문을 저장합니다.
-  void finishMockOrder() {
+  Future<void> finishMockOrder({required DateTime completedAt}) async {
     final id = pendingPreviewOrderId;
-
-    if (id == null ||
-        mockOrders.any((order) => order['id'] == id)) {
+    if (id == null) return;
+    await _initializeOrderRepository();
+    if (await _orderRepository.getOrderById(id) != null) {
+      pendingPreviewOrderId = null;
       return;
     }
-
     final productName = product;
-
-    mockOrders.add({
-      'id': id,
-      'product': productName,
-      'total': total,
-      'status': productName == '일반 도장'
-          ? '제작 대기'
-          : '자료 등록 대기',
-      'buyerRoute': productName == '일반 도장'
-          ? 'E17'
-          : 'E01',
-      'sellerRoute': productName == '일반 도장'
-          ? 'F06'
-          : 'F02',
-    });
-
-    orderFlows[id] = PreviewOrderFlow(
-      description: '도토리 그림을 도장면에 넣어주세요.',
-      generalDesignAtOrder: productName == '일반 도장' ? design : null,
-      generalInkAtOrder: productName == '일반 도장' ? ink : null,
+    final model = productModel(productName);
+    final seed = _previewOrderSeeds.firstWhere(
+      (row) => row['product'] == productName,
     );
-
+    final order = Order(
+      orderId: id,
+      product: model,
+      buyerId: 'buyer-demo',
+      buyerName: '\uB3C4\uD1A0\uB9AC \uAD6C\uB9E4\uC790',
+      sellerId: 'seller-demo',
+      sellerName: '\uB3C4\uD1A0\uB9AC \uACF5\uBC29',
+      selectedOptions: [
+        if (design.isNotEmpty) design,
+        if (diy.isNotEmpty) diy,
+        if (ink.isNotEmpty) ink,
+        '\uBC30\uC1A1\uBE44: 2,000\uC6D0',
+      ],
+      productPrice: model.price,
+      totalPrice: total,
+      requestMessage: fields.values.isEmpty ? '' : fields.values.first,
+      status: productName == _previewOrderSeeds[1]['product'] ? seed['status'] as String : '\uC790\uB8CC \uB4F1\uB85D \uB300\uAE30',
+      orderDate: completedAt,
+    );
+    await _orderRepository.addOrder(order);
+    _orders = await _orderRepository.getOrders();
+    orderFlows[id] = PreviewOrderFlow(
+      generalDesignAtOrder: productName == _previewOrderSeeds[1]['product']
+          ? design
+          : null,
+      generalInkAtOrder: productName == _previewOrderSeeds[1]['product']
+          ? ink
+          : null,
+    );
     selectedOrderId = id;
     selectedOrderProduct = productName;
     pendingPreviewOrderId = null;
-
+    notifyListeners();
+  }
+// 상태 변경 후 연결된 화면을 갱신합니다.
+  void update(VoidCallback edit) {
+    edit();
+    unawaited(_syncOrderStatuses());
     notifyListeners();
   }
 
-  // 상태 변경 후 연결된 화면을 갱신합니다.
-  void update(VoidCallback edit) {
-    edit();
-    notifyListeners();
+  Future<void> _syncOrderStatuses() async {
+    for (final order in _orders) {
+      final status = statusForOrder(order.orderId);
+      if (status != order.status) {
+        await _orderRepository.updateOrderStatus(
+          order.orderId,
+          status,
+          changedBy: role,
+          description: 'UI workflow status synchronized to order repository',
+        );
+      }
+    }
+    _orders = await _orderRepository.getOrders();
   }
 }
 
@@ -650,6 +760,9 @@ String won(int value) {
   return out.toString();
 }
 
+String _formatOrderDate(DateTime value) =>
+    value.toIso8601String().substring(0, 10).replaceAll('-', '.');
+
 String _formatPreviewTime(DateTime value) =>
     '${value.month.toString().padLeft(2, '0')}.${value.day.toString().padLeft(2, '0')} '
     '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
@@ -776,7 +889,8 @@ class UiPageState extends State<UiPage> {
     // 화면이 종료된 경우 추가 이동을 하지 않습니다.
     if (!mounted) return;
 
-    if (result == '성공') preview.finishMockOrder();
+    if (result == '성공') await preview.finishMockOrder(completedAt: DateTime.now());
+    if (!mounted) return;
 
     // 성공 또는 실패 화면으로 이동합니다.
     Navigator.of(context).pushReplacementNamed(
@@ -806,7 +920,7 @@ class UiPageState extends State<UiPage> {
           [
             UiBadge(preview.statusForOrder(orderId)),
             UiRow('주문번호', orderId),
-            const UiRow('주문일', '2026.11.25'),
+            UiRow('주문일', _formatOrderDate(preview.orderDateFor(orderId))),
             UiRow('배송비 포함', won(order['total'] as int)),
             UiButton(
               widget.id == 'D01'
@@ -3299,6 +3413,35 @@ class UiCard extends StatelessWidget {
           if (state.widget.id == 'E04' &&
               item is UiRow && item.label.contains('샘플') && flow.sample.isNotEmpty) {
             return UiRow(flow.sample, item.value, key: item.key);
+          }
+          if (state.widget.id == 'D02' && item is UiRow) {
+            final orderId = preview.selectedOrderId;
+            if (item.label == '\uC8FC\uBB38\uC77C' &&
+                orderId.startsWith('MOCK-')) {
+              return UiRow(
+                item.label,
+                _formatOrderDate(preview.orderDateFor(orderId)),
+                key: item.key,
+              );
+            }
+            if (title == '\uC8FC\uBB38 \uAE30\uB85D' &&
+                item.label == '\uBAA8\uC758 \uACB0\uC81C \uC644\uB8CC' &&
+                orderId.startsWith('MOCK-')) {
+              return UiRow(
+                item.label,
+                _formatPreviewTime(preview.orderDateFor(orderId)),
+                key: item.key,
+              );
+            }
+            if (title == '\uC8FC\uBB38 \uAE30\uB85D' &&
+                item.label == '\uC790\uB8CC \uC811\uC218' &&
+                flow.registeredAt != null) {
+              return UiRow(
+                item.label,
+                _formatPreviewTime(flow.registeredAt!),
+                key: item.key,
+              );
+            }
           }
           // 주문 상세 화면의 주문 상태를 표시합니다.
           if (state.widget.id == 'D02' &&
