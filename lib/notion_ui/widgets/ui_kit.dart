@@ -6,8 +6,10 @@ import '../../data/repositories/in_memory_repository.dart';
 import '../../data/repositories/order_repository.dart';
 import '../../data/repositories/conversation_repository.dart';
 import '../../models/attachment.dart';
+import '../../models/approval.dart';
 import '../../models/message.dart';
 import '../../models/order.dart';
+import '../../models/proposal.dart';
 import '../../models/product.dart';
 
 const ivory = Color(0xFFFBF9F3);
@@ -90,8 +92,12 @@ class PreviewState extends ChangeNotifier {
   late final Future<void> _repositoryInitialization;
   final Map<String, List<Message>> _messagesByOrder = {};
   final Map<String, List<Attachment>> _attachmentsByOrder = {};
+  final Map<String, List<Proposal>> _proposalsByOrder = {};
+  final Map<String, List<Approval>> _approvalsByOrder = {};
   final Set<String> _sendingMessageOrders = {};
   final Set<String> _registeringSourceOrders = {};
+  final Set<String> _registeringProposalOrders = {};
+  final Set<String> _mutatingProposalOrders = {};
   List<Order> _orders = [];
   final Map<String, Map<String, Object>> _orderRoutes = {
     for (final row in _previewOrderSeeds) row['id'] as String: row,
@@ -130,6 +136,7 @@ class PreviewState extends ChangeNotifier {
     for (final order in _orders) {
       await _loadOrderConversation(order.orderId);
     }
+    await _syncOrderStatuses();
     _nextMockOrderNumber = _nextAvailableMockOrderNumber();
     notifyListeners();
   }
@@ -163,8 +170,158 @@ class PreviewState extends ChangeNotifier {
         .getMessagesByOrderId(orderId);
     final attachments = await _conversationRepository
         .getAttachmentsByOrderId(orderId);
+    final proposals = await _conversationRepository
+        .getProposalsByOrderId(orderId);
+    final approvals = await _conversationRepository
+        .getApprovalsByOrderId(orderId);
     _messagesByOrder[orderId] = List<Message>.unmodifiable(messages);
     _attachmentsByOrder[orderId] = List<Attachment>.unmodifiable(attachments);
+    _proposalsByOrder[orderId] = List<Proposal>.unmodifiable(proposals);
+    _approvalsByOrder[orderId] = List<Approval>.unmodifiable(approvals);
+    _syncProposalFlow(orderId);
+  }
+
+  Map<String, Object> _proposalSnapshotForVersion(
+    List<Proposal> proposals,
+    List<Attachment> attachments,
+    List<Approval> approvals,
+    int version,
+  ) {
+    final versionProposals = proposals
+        .where((item) => item.version == version)
+        .toList();
+    final latest = versionProposals.last;
+    String sampleFor(String candidate, {bool secondary = false}) {
+      final matches = versionProposals.where((item) => item.candidate == candidate);
+      if (matches.isEmpty) return '';
+      final suffix = secondary ? '-secondary' : '-main';
+      for (final attachment in attachments) {
+        if (attachment.relatedProposalId == matches.first.proposalId &&
+            attachment.attachmentId.endsWith(suffix)) {
+          return attachment.fileName;
+        }
+      }
+      return '';
+    }
+    final snapshot = <String, Object>{
+      'version': version,
+      'candidateASample': sampleFor('A'),
+      'candidateBSample': sampleFor('B'),
+      'hasCandidateB': versionProposals.any(
+        (item) => item.candidate == 'B' || item.hasCandidateB,
+      ),
+      'bodySample': sampleFor('DIY'),
+      'stampSample': sampleFor('DIY', secondary: true),
+      'description': latest.description,
+      'registeredAt': latest.createdAt,
+      'proposalIds': versionProposals.map((item) => item.proposalId).toList(),
+    };
+    final targetIds = versionProposals.map((item) => item.proposalId).toSet();
+    final approval = approvals
+        .where((item) =>
+            item.targetType == 'proposal' &&
+            targetIds.contains(item.targetId) &&
+            item.approvalStatus == 'approved')
+        .toList()
+      ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
+    if (approval.isNotEmpty) {
+      final approved = approval.last;
+      snapshot['approvedBy'] = '구매자';
+      snapshot['approvedAt'] = approved.approvedAt;
+      snapshot['approvedProposalId'] = approved.targetId;
+    }
+    final revisionRequests = approvals
+        .where((item) =>
+            item.targetType == 'proposal' &&
+            targetIds.contains(item.targetId) &&
+            item.approvalStatus == 'revisionRequested')
+        .toList()
+      ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
+    if (revisionRequests.isNotEmpty) {
+      snapshot['revisionNote'] = revisionRequests.last.comment;
+      snapshot['revisionRequestedAt'] = revisionRequests.last.approvedAt;
+    }
+    return snapshot;
+  }
+
+  // Repository의 시안·승인 기록을 기존 화면용 PreviewOrderFlow에 투영합니다.
+  void _syncProposalFlow(String orderId) {
+    final proposals = _proposalsByOrder[orderId] ?? const <Proposal>[];
+    if (proposals.isEmpty) return;
+    final approvals = _approvalsByOrder[orderId] ?? const <Approval>[];
+    final versions = proposals.map((item) => item.version).toSet().toList()
+      ..sort();
+    final latestVersion = versions.last;
+    final latestProposals = proposals
+        .where((item) => item.version == latestVersion)
+        .toList();
+    final latestIds = latestProposals.map((item) => item.proposalId).toSet();
+    final latestRevision = approvals
+        .where((item) =>
+            item.targetType == 'proposal' &&
+            latestIds.contains(item.targetId) &&
+            item.approvalStatus == 'revisionRequested')
+        .toList()
+      ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
+    final latestApproval = approvals
+        .where((item) =>
+            item.targetType == 'proposal' &&
+            latestIds.contains(item.targetId) &&
+            item.approvalStatus == 'approved')
+        .toList()
+      ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
+    final history = versions
+        .map((version) => _proposalSnapshotForVersion(
+              proposals,
+              _attachmentsByOrder[orderId] ?? const <Attachment>[],
+              approvals,
+              version,
+            ))
+        .toList();
+    final flow = flowFor(orderId);
+    final latestSnapshot = history.last;
+    final approved = latestApproval.isEmpty
+        ? null
+        : latestProposals.firstWhere(
+            (item) => item.proposalId == latestApproval.last.targetId,
+          );
+
+    flow.proposalVersion = latestVersion;
+    flow.latestProposal = latestSnapshot;
+    flow.proposalHistory
+      ..clear()
+      ..addAll(history.map((item) => Map<String, Object>.from(item)));
+    flow.proposalRegisteredAt = latestProposals
+        .map((item) => item.createdAt)
+        .reduce((a, b) => a.isAfter(b) ? a : b);
+    flow.revisionRequested = latestRevision.isNotEmpty;
+    flow.revisionNote = latestRevision.isEmpty
+        ? ''
+        : latestRevision.last.comment;
+    flow.proposalRegistered = latestRevision.isEmpty;
+    flow.proposalApproved = approved != null;
+    flow.approvedCandidate = approved?.candidate ?? '';
+    flow.approvedVersion = approved?.version ?? 0;
+    flow.approvedAt = latestApproval.isEmpty
+        ? null
+        : latestApproval.last.approvedAt;
+    flow.approvedProposal = approved == null ? null : latestSnapshot;
+
+    final selected = latestProposals.where(
+      (item) => item.proposalId == flow.selectedProposalId,
+    );
+    if (selected.isEmpty || flow.selectedProposalVersion != latestVersion) {
+      final preferredCandidate = latestProposals.any((item) =>
+              item.candidate == 'A')
+          ? 'A'
+          : latestProposals.first.candidate;
+      final preferred = latestProposals.firstWhere(
+        (item) => item.candidate == preferredCandidate,
+      );
+      flow.selectedCandidate = preferred.candidate;
+      flow.selectedProposalId = preferred.proposalId;
+      flow.selectedProposalVersion = latestVersion;
+    }
   }
 
   List<Message> messagesForOrder(String orderId) =>
@@ -239,6 +396,263 @@ class PreviewState extends ChangeNotifier {
       return true;
     } finally {
       _registeringSourceOrders.remove(orderId);
+    }
+  }
+
+  List<Proposal> latestProposalsFor(String orderId) {
+    final proposals = _proposalsByOrder[orderId] ?? const <Proposal>[];
+    if (proposals.isEmpty) return const <Proposal>[];
+    final version = proposals.map((item) => item.version).reduce(
+          (a, b) => a > b ? a : b,
+        );
+    return proposals.where((item) => item.version == version).toList();
+  }
+
+  bool _hasRevisionRequest(String orderId, String proposalId) =>
+      (_approvalsByOrder[orderId] ?? const <Approval>[]).any((item) =>
+          item.targetType == 'proposal' &&
+          item.targetId == proposalId &&
+          item.approvalStatus == 'revisionRequested');
+
+  // 후보 선택은 최종 승인과 분리해 주문별 진행 상태에만 기록합니다.
+  bool selectProposalCandidate(String candidate) {
+    final flow = selectedFlow;
+    if (role != '구매자' || flow.mockCanceled || flow.revisionRequested) {
+      return false;
+    }
+    final matches = latestProposalsFor(selectedOrderId)
+        .where((item) => item.candidate == candidate);
+    if (matches.isEmpty) return false;
+    final proposal = matches.first;
+    if (_hasRevisionRequest(selectedOrderId, proposal.proposalId)) return false;
+    flow.selectedCandidate = proposal.candidate;
+    flow.selectedProposalId = proposal.proposalId;
+    flow.selectedProposalVersion = proposal.version;
+    notifyListeners();
+    return true;
+  }
+
+  // 시안 후보와 연결 자료를 같은 주문·버전·등록 시각으로 저장합니다.
+  Future<int?> registerProposal({
+    required String candidateASample,
+    required String candidateBSample,
+    required bool hasCandidateB,
+    required String bodySample,
+    required String stampSample,
+    required String description,
+  }) async {
+    final orderId = selectedOrderId;
+    if (role != '판매자' || !_registeringProposalOrders.add(orderId)) {
+      return null;
+    }
+    try {
+      final order = await _orderRepository.getOrderById(orderId);
+      final flow = flowFor(orderId);
+      if (order == null ||
+          flow.mockCanceled ||
+          order.status == '모의 취소' ||
+          !flow.started ||
+          order.product.productName == '일반 도장') {
+        return null;
+      }
+      final isDiy = order.product.productName == '전체 DIY 맞춤 도장';
+      if (isDiy
+          ? bodySample.trim().isEmpty || stampSample.trim().isEmpty
+          : candidateASample.trim().isEmpty ||
+              (hasCandidateB && candidateBSample.trim().isEmpty)) {
+        return null;
+      }
+      final existing = _proposalsByOrder[orderId] ?? const <Proposal>[];
+      final version = existing.isEmpty
+          ? 1
+          : existing.map((item) => item.version).reduce(
+                (a, b) => a > b ? a : b,
+              ) + 1;
+      final createdAt = DateTime.now();
+      final records = <Proposal>[];
+      if (isDiy) {
+        records.add(Proposal(
+          proposalId: 'PROP-$orderId-v$version-DIY',
+          orderId: orderId,
+          title: 'DIY 시안',
+          description: description,
+          candidate: 'DIY',
+          version: version,
+          sellerId: order.sellerId,
+          createdAt: createdAt,
+        ));
+      } else {
+        if (candidateASample.trim().isNotEmpty) {
+          records.add(Proposal(
+            proposalId: 'PROP-$orderId-v$version-A',
+            orderId: orderId,
+            title: '시안 후보 A',
+            description: description,
+            candidate: 'A',
+            hasCandidateB: hasCandidateB,
+            version: version,
+            sellerId: order.sellerId,
+            createdAt: createdAt,
+          ));
+        }
+        if (hasCandidateB && candidateBSample.trim().isNotEmpty) {
+          records.add(Proposal(
+            proposalId: 'PROP-$orderId-v$version-B',
+            orderId: orderId,
+            title: '시안 후보 B',
+            description: description,
+            candidate: 'B',
+            hasCandidateB: true,
+            version: version,
+            sellerId: order.sellerId,
+            createdAt: createdAt,
+          ));
+        }
+      }
+      if (records.isEmpty) return null;
+
+      for (final proposal in records) {
+        await _conversationRepository.addProposal(proposal);
+        final samples = switch (proposal.candidate) {
+          'A' => <(String, String)>[('main', candidateASample.trim())],
+          'B' => <(String, String)>[('main', candidateBSample.trim())],
+          _ => <(String, String)>[
+              ('main', bodySample.trim()),
+              ('secondary', stampSample.trim()),
+            ],
+        };
+        for (final (part, sample) in samples) {
+          await _conversationRepository.addAttachment(Attachment(
+            attachmentId: 'ATT-${proposal.proposalId}-$part',
+            orderId: orderId,
+            fileName: sample,
+            description: '',
+            samplePath: 'assets/samples/acorn.jpg',
+            type: '시안',
+            uploaderId: order.sellerId,
+            uploadedAt: createdAt,
+            version: version,
+            relatedProposalId: proposal.proposalId,
+          ));
+        }
+      }
+      await _loadOrderConversation(orderId);
+      await _syncOrderStatuses();
+      notifyListeners();
+      return version;
+    } finally {
+      _registeringProposalOrders.remove(orderId);
+    }
+  }
+
+  // 수정 요청은 대상 Proposal ID에 연결한 Approval 기록으로 보존합니다.
+  Future<bool> requestProposalRevision(String comment) async {
+    final orderId = selectedOrderId;
+    if (role != '구매자' ||
+        comment.trim().isEmpty ||
+        !_mutatingProposalOrders.add(orderId)) {
+      return false;
+    }
+    try {
+      final order = await _orderRepository.getOrderById(orderId);
+      final flow = flowFor(orderId);
+      final proposals = latestProposalsFor(orderId);
+      final proposal = proposals.where(
+        (item) => item.proposalId == flow.selectedProposalId,
+      );
+      if (order == null ||
+          flow.mockCanceled ||
+          order.status == '모의 취소' ||
+          flow.proposalApproved ||
+          order.product.productName == '일반 도장' ||
+          flow.selectedProposalVersion != flow.proposalVersion ||
+          proposal.isEmpty ||
+          _hasRevisionRequest(orderId, flow.selectedProposalId!)) {
+        return false;
+      }
+      final requestedAt = DateTime.now();
+      await _conversationRepository.addApproval(Approval(
+        approvalId: 'APR-${requestedAt.microsecondsSinceEpoch}',
+        orderId: orderId,
+        targetType: 'proposal',
+        targetId: proposal.first.proposalId,
+        approvalType: 'designProposal',
+        approvalStatus: 'revisionRequested',
+        approvedBy: order.buyerId,
+        comment: comment.trim(),
+        approvedAt: requestedAt,
+      ));
+      await _loadOrderConversation(orderId);
+      await _syncOrderStatuses();
+      notifyListeners();
+      return true;
+    } finally {
+      _mutatingProposalOrders.remove(orderId);
+    }
+  }
+
+  // 유효한 최신 후보의 승인 기록 저장 후 주문을 제작 중으로 변경합니다.
+  Future<bool> approveSelectedProposal() async {
+    final orderId = selectedOrderId;
+    if (role != '구매자' || !_mutatingProposalOrders.add(orderId)) {
+      return false;
+    }
+    try {
+      final order = await _orderRepository.getOrderById(orderId);
+      final flow = flowFor(orderId);
+      final proposals = latestProposalsFor(orderId);
+      final proposal = proposals.where(
+        (item) => item.proposalId == flow.selectedProposalId,
+      );
+      if (order == null ||
+          flow.mockCanceled ||
+          order.status == '모의 취소' ||
+          flow.proposalApproved ||
+          order.product.productName == '일반 도장' ||
+          flow.revisionRequested ||
+          flow.selectedProposalVersion != flow.proposalVersion ||
+          proposal.isEmpty ||
+          _hasRevisionRequest(orderId, flow.selectedProposalId!)) {
+        return false;
+      }
+      final approvals = _approvalsByOrder[orderId] ?? const <Approval>[];
+      if (approvals.any((item) =>
+          item.targetType == 'proposal' &&
+          item.targetId == proposal.first.proposalId &&
+          item.approvalStatus == 'approved')) {
+        return false;
+      }
+
+      final approvedAt = DateTime.now();
+      await _conversationRepository.addApproval(Approval(
+        approvalId: 'APR-${approvedAt.microsecondsSinceEpoch}',
+        orderId: orderId,
+        targetType: 'proposal',
+        targetId: proposal.first.proposalId,
+        approvalType: 'designProposal',
+        approvalStatus: 'approved',
+        approvedBy: order.buyerId,
+        comment: '후보 ${proposal.first.candidate} · v${proposal.first.version}',
+        approvedAt: approvedAt,
+      ));
+      final statusUpdated = await _orderRepository.updateOrderStatus(
+        orderId,
+        '제작 중',
+        changedBy: order.buyerId,
+        description: '구매자가 최신 디자인 시안을 승인했습니다.',
+      );
+      if (!statusUpdated) {
+        final currentOrder = await _orderRepository.getOrderById(orderId);
+        if (currentOrder?.status != '제작 중') {
+          throw StateError('시안 승인 후 주문 상태를 변경하지 못했습니다.');
+        }
+      }
+      await _loadOrderConversation(orderId);
+      _orders = await _orderRepository.getOrders();
+      notifyListeners();
+      return true;
+    } finally {
+      _mutatingProposalOrders.remove(orderId);
     }
   }
 
@@ -397,45 +811,58 @@ class PreviewState extends ChangeNotifier {
       ));
     }
 
-    final proposalSnapshots = <Map<String, Object>>[
-      ...flow.proposalHistory,
-    ];
-    final latestProposal = flow.latestProposal;
-    if (latestProposal != null &&
-        !proposalSnapshots.any(
-          (item) => item['version'] == latestProposal['version'],
-        )) {
-      proposalSnapshots.add(latestProposal);
-    }
-    for (final snapshot in proposalSnapshots) {
-      final version = snapshot['version'] as int? ?? 1;
-      final isDiy = snapshot['bodySample'] != null ||
-          snapshot['stampSample'] != null;
-      final sample = isDiy
-          ? (snapshot['bodySample'] as String? ??
-              snapshot['stampSample'] as String? ?? '')
-          : (snapshot['candidateASample'] as String? ?? '');
+    final attachments = _attachmentsByOrder[orderId] ?? const <Attachment>[];
+    final approvals = _approvalsByOrder[orderId] ?? const <Approval>[];
+    final order = _orders.where((item) => item.orderId == orderId);
+    for (final proposal in _proposalsByOrder[orderId] ?? const <Proposal>[]) {
+      final linkedAttachments = attachments.where(
+        (item) => item.relatedProposalId == proposal.proposalId,
+      );
+      Attachment? mainAttachment;
+      Attachment? secondaryAttachment;
+      for (final attachment in linkedAttachments) {
+        if (attachment.attachmentId.endsWith('-main')) {
+          mainAttachment = attachment;
+        } else if (attachment.attachmentId.endsWith('-secondary')) {
+          secondaryAttachment = attachment;
+        }
+      }
+      final linkedApprovals = approvals.where((item) =>
+          item.targetType == 'proposal' &&
+          item.targetId == proposal.proposalId &&
+          item.approvalStatus == 'approved').toList()
+        ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
+      final revisionRequests = approvals.where((item) =>
+          item.targetType == 'proposal' &&
+          item.targetId == proposal.proposalId &&
+          item.approvalStatus == 'revisionRequested').toList()
+        ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
+      final approved = linkedApprovals.isEmpty ? null : linkedApprovals.last;
       files.add(PreviewFileAsset(
-        id: 'PROP-$orderId-v$version',
+        id: proposal.proposalId,
         orderId: orderId,
-        family: 'proposal',
+        family: 'proposal-${proposal.candidate}',
         category: '시안',
-        title: isDiy ? 'DIY 시안' : '디자인 시안',
-        sample: sample.isEmpty ? '시안 v$version' : sample,
+        title: proposal.title,
+        sample: mainAttachment?.fileName ?? '시안 ${proposal.candidate}',
         description: [
-          if ((snapshot['description'] as String? ?? '').isNotEmpty)
-            snapshot['description'] as String,
-          if (isDiy &&
-              (snapshot['stampSample'] as String? ?? '').isNotEmpty)
-            '도장면: ${snapshot['stampSample']}',
-          if (!isDiy && snapshot['hasCandidateB'] == true)
-            '후보 B: ${snapshot['candidateBSample']}',
+          if (proposal.candidate.isNotEmpty) '후보: ${proposal.candidate}',
+          if (proposal.description.isNotEmpty) proposal.description,
+          if (secondaryAttachment != null)
+            '보조 자료: ${secondaryAttachment.fileName}',
+          for (final request in revisionRequests)
+            '수정 요청 (${_formatPreviewTime(request.approvedAt)}): ${request.comment}',
         ].join('\n'),
-        version: version,
+        version: proposal.version,
         uploader: '판매자',
-        createdAt: snapshot['registeredAt'] as DateTime?,
-        approvedBy: snapshot['approvedBy'] as String?,
-        approvedAt: snapshot['approvedAt'] as DateTime?,
+        createdAt: proposal.createdAt,
+        approvedBy: approved == null
+            ? null
+            : order.isEmpty
+                ? approved.approvedBy
+                : order.first.buyerName,
+        approvedAt: approved?.approvedAt,
+        samplePath: mainAttachment?.samplePath,
       ));
     }
 
@@ -768,6 +1195,8 @@ class PreviewOrderFlow {
 
   // 구매자가 선택한 시안
   String selectedCandidate = 'A';
+  String? selectedProposalId;
+  int selectedProposalVersion = 0;
 
   // 시안 버전 및 등록 상태
   int proposalVersion = 0;
@@ -2357,31 +2786,19 @@ class UiPageState extends State<UiPage> {
         return true;
       }
       final previousApproval = flow.proposalApproved;
-      final nextVersion = flow.proposalVersion + 1;
-      final registeredAt = DateTime.now();
-      final snapshot = <String, Object>{
-        'version': nextVersion,
-        'candidateASample': flow.candidateASample,
-        'candidateBSample': flow.candidateBSample,
-        'hasCandidateB': flow.hasCandidateB,
-        'bodySample': flow.bodySample,
-        'stampSample': flow.stampSample,
-        'description': flow.proposalDescription.trim(),
-        'registeredAt': registeredAt,
-      };
-      preview.update(() {
-        flow.proposalVersion = nextVersion;
-        flow.latestProposal = snapshot;
-        flow.proposalHistory.add(Map<String, Object>.from(snapshot));
-        flow.proposalRegistered = true;
-        flow.proposalRegisteredAt = registeredAt;
-        flow.revisionRequested = false;
-        flow.proposalApproved = false;
-        flow.approvedCandidate = '';
-        flow.approvedProposal = null;
-        flow.approvedVersion = 0;
-        flow.approvedAt = null;
-      });
+      final nextVersion = await preview.registerProposal(
+        candidateASample: flow.candidateASample,
+        candidateBSample: flow.candidateBSample,
+        hasCandidateB: flow.hasCandidateB,
+        bodySample: flow.bodySample,
+        stampSample: flow.stampSample,
+        description: flow.proposalDescription.trim(),
+      );
+      if (!mounted) return true;
+      if (nextVersion == null) {
+        _showProposalMessage('시안 등록을 완료하지 못했어요. 주문 상태를 확인해주세요.');
+        return true;
+      }
       _showProposalMessage(previousApproval
           ? '수정 시안 v$nextVersion을 등록했어요. 새 시안을 다시 확인해주세요.'
           : '시안 v$nextVersion을 등록했어요.');
@@ -2390,17 +2807,26 @@ class UiPageState extends State<UiPage> {
     }
     if (id == 'E05' || id == 'E06') {
       if (id == 'E05' && (label.contains('후보 A') || label == '세트 A 선택')) {
-        preview.update(() => flow.selectedCandidate = 'A');
+        if (!preview.selectProposalCandidate('A')) {
+          _showProposalMessage('현재 주문에 등록된 후보 A 시안이 없어요.');
+          return true;
+        }
         if (label == '세트 A 선택') go('E07');
         return true;
       }
       if (id == 'E05' && (label.contains('후보 B') || label == '세트 B 선택')) {
-        if (!flow.hasCandidateB) return true;
-        preview.update(() => flow.selectedCandidate = 'B');
+        if (!preview.selectProposalCandidate('B')) {
+          _showProposalMessage('현재 주문에 등록된 후보 B 시안이 없어요.');
+          return true;
+        }
         if (label == '세트 B 선택') go('E07');
         return true;
       }
       if (id == 'E06' && (label.contains('선택') || label.contains('확정'))) {
+        if (!preview.selectProposalCandidate('DIY')) {
+          _showProposalMessage('현재 주문에 등록된 DIY 시안이 없어요.');
+          return true;
+        }
         go('E07');
         return true;
       }
@@ -2426,28 +2852,13 @@ class UiPageState extends State<UiPage> {
           Navigator.of(context).maybePop();
           return true;
         }
-        final approvedAt = DateTime.now();
-        final approvedSnapshot = Map<String, Object>.from(
-          flow.latestProposal ?? <String, Object>{},
-        )
-          ..['approvedBy'] = '구매자'
-          ..['approvedAt'] = approvedAt;
-        final historyIndex = flow.proposalHistory.indexWhere(
-          (item) => item['version'] == flow.proposalVersion,
-        );
-        preview.update(() {
-          flow.proposalApproved = true;
-          flow.approvedCandidate = preview.selectedOrderProduct == '전체 DIY 맞춤 도장'
-              ? ''
-              : flow.selectedCandidate;
-          flow.approvedProposal = approvedSnapshot;
-          flow.approvedVersion = flow.proposalVersion;
-          flow.approvedAt = approvedAt;
-          if (historyIndex >= 0) {
-            flow.proposalHistory[historyIndex] =
-                Map<String, Object>.from(approvedSnapshot);
-          }
-        });
+        final approved = await preview.approveSelectedProposal();
+        if (!mounted) return true;
+        if (!approved) {
+          _showProposalMessage('최신 시안 선택을 확인한 뒤 승인해주세요.');
+          Navigator.of(context).maybePop();
+          return true;
+        }
         go('E10');
         return true;
       }
@@ -2458,16 +2869,12 @@ class UiPageState extends State<UiPage> {
         _showProposalMessage('수정 요청 내용을 입력해주세요.');
         return true;
       }
-      preview.update(() {
-        flow.revisionRequested = true;
-        flow.proposalRegistered = false;
-        flow.proposalApproved = false;
-        flow.approvedCandidate = '';
-        flow.approvedProposal = null;
-        flow.approvedVersion = 0;
-        flow.approvedAt = null;
-        flow.revisionNote = text;
-      });
+      final requested = await preview.requestProposalRevision(text);
+      if (!mounted) return true;
+      if (!requested) {
+        _showProposalMessage('최신 시안 선택을 확인한 뒤 수정 요청을 보내주세요.');
+        return true;
+      }
       _showProposalMessage('수정 요청을 주문 ${preview.selectedOrderId}에 저장했어요.');
       go('E04');
       return true;
@@ -2641,6 +3048,8 @@ class UiPageState extends State<UiPage> {
             sampleLine('도장면', snapshot['stampSample'] as String? ?? ''),
           ],
           if ((snapshot['description'] as String? ?? '').isNotEmpty) UiNote(snapshot['description'] as String),
+          if ((snapshot['revisionNote'] as String? ?? '').isNotEmpty)
+            UiNote('구매자 수정 요청 (${_formatPreviewTime(snapshot['revisionRequestedAt'] as DateTime)}): ${snapshot['revisionNote']}'),
           Text('버전 ${historyIndex + 1} / ${snapshots.length}', textAlign: TextAlign.center),
           action('다음 버전 보기', secondary: true, disabled: historyIndex >= snapshots.length - 1),
           action('최신 시안으로 돌아가기'),

@@ -15,6 +15,12 @@ class Proposal {
   // 시안 설명
   final String description;
 
+  // 시안 후보 구분 (A, B 또는 DIY)
+  final String candidate;
+
+  // 후보 B 등록 여부
+  final bool hasCandidateB;
+
   // 시안 버전
   final int version;
 
@@ -30,6 +36,8 @@ class Proposal {
     required this.orderId,
     required this.title,
     required this.description,
+    this.candidate = '',
+    this.hasCandidateB = false,
     required this.version,
     required this.sellerId,
     required this.createdAt,
@@ -42,6 +50,8 @@ class Proposal {
       'orderId': orderId,
       'title': title,
       'description': description,
+      'candidate': candidate,
+      'hasCandidateB': hasCandidateB,
       'version': version,
       'sellerId': sellerId,
       'createdAt': createdAt.toIso8601String(),
@@ -55,6 +65,8 @@ class Proposal {
       orderId: map['orderId']?.toString() ?? '',
       title: map['title']?.toString() ?? '',
       description: map['description']?.toString() ?? '',
+      candidate: map['candidate']?.toString() ?? '',
+      hasCandidateB: map['hasCandidateB'] == true,
       version: (map['version'] as num?)?.toInt() ?? 1,
       sellerId: map['sellerId']?.toString() ?? '',
       createdAt: DateTime.parse(map['createdAt'].toString()),

@@ -30,6 +30,9 @@ class Attachment {
   // 첨부 자료 버전
   final int version;
 
+  // 시안 자료일 때 연결된 Proposal ID
+  final String? relatedProposalId;
+
   // 첨부 자료 데이터를 생성하는 생성자
   Attachment({
     required this.attachmentId,
@@ -41,6 +44,7 @@ class Attachment {
     required this.uploaderId,
     required this.uploadedAt,
     this.version = 1,
+    this.relatedProposalId,
   });
 
   // 첨부 자료 데이터를 Map 형태로 변환합니다.
@@ -55,6 +59,7 @@ class Attachment {
       'uploaderId': uploaderId,
       'uploadedAt': uploadedAt.toIso8601String(),
       'version': version,
+      'relatedProposalId': relatedProposalId,
     };
   }
 
@@ -70,6 +75,7 @@ class Attachment {
       uploaderId: map['uploaderId']?.toString() ?? '',
       uploadedAt: DateTime.parse(map['uploadedAt'].toString()),
       version: int.tryParse(map['version']?.toString() ?? '') ?? 1,
+      relatedProposalId: map['relatedProposalId']?.toString(),
     );
   }
 }

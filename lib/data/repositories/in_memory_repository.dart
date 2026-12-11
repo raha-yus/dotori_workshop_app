@@ -104,6 +104,11 @@ class InMemoryRepository
       throw Exception('첨부 자료와 연결된 주문을 찾을 수 없습니다.');
     }
 
+    if (AppMemory.getAttachmentsByOrderId(attachment.orderId)
+        .any((item) => item.attachmentId == attachment.attachmentId)) {
+      throw Exception('이미 등록된 첨부 자료 ID입니다.');
+    }
+
     AppMemory.addAttachment(attachment);
   }
 
@@ -122,6 +127,11 @@ class InMemoryRepository
       throw Exception('시안과 연결된 주문을 찾을 수 없습니다.');
     }
 
+    if (AppMemory.getProposalsByOrderId(proposal.orderId)
+        .any((item) => item.proposalId == proposal.proposalId)) {
+      throw Exception('이미 등록된 시안 ID입니다.');
+    }
+
     AppMemory.addProposal(proposal);
   }
 
@@ -138,6 +148,19 @@ class InMemoryRepository
   Future<void> addApproval(Approval approval) async {
     if (AppMemory.getOrderById(approval.orderId) == null) {
       throw Exception('승인 기록과 연결된 주문을 찾을 수 없습니다.');
+    }
+
+    final existingApprovals =
+        AppMemory.getApprovalsByOrderId(approval.orderId);
+    if (existingApprovals.any((item) => item.approvalId == approval.approvalId)) {
+      throw Exception('이미 등록된 승인 기록 ID입니다.');
+    }
+    if (existingApprovals.any((item) =>
+        item.targetType == approval.targetType &&
+        item.targetId == approval.targetId &&
+        item.approvalStatus == approval.approvalStatus &&
+        ['approved', 'revisionRequested'].contains(approval.approvalStatus))) {
+      throw Exception('같은 시안 버전의 승인 또는 수정 요청을 중복 등록할 수 없습니다.');
     }
 
     AppMemory.addApproval(approval);
