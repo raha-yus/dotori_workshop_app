@@ -16,13 +16,6 @@ import '../notion_ui/screens/f13_screen.dart' as cancel_ui;
 // 판매자가 구매자의 주문을 확인하고 관리하는 화면입니다.
 // 팀원이 제작한 판매자 주문 관리 UI를 재사용합니다.
 //
-// TODO: 판매자가 관리할 주문 목록을 조회합니다.
-// TODO: 주문별 상세 정보를 표시합니다.
-// TODO: 디자인 시안 등록 및 수정 기능을 구현합니다.
-// TODO: 완성품 등록 및 승인 여부를 확인합니다.
-// TODO: 발송 및 주문 상태 변경 기능을 구현합니다.
-// TODO: 모의 주문 취소 기능을 구현합니다.
-// TODO: 변경된 주문 상태를 AppMemory에 반영합니다.
 
 class SellerOrderScreen extends StatelessWidget {
   final String screenId;

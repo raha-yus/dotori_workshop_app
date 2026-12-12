@@ -35,6 +35,13 @@ class Order {
   // 주문 요청 사항
   final String requestMessage;
 
+  // 주문별 배송 정보. 기존 주문 데이터와 호환되도록 선택 항목으로 둡니다.
+  final String recipientName;
+  final String recipientPhone;
+  final String shippingAddress;
+  final String shippingAddressDetail;
+  final String deliveryRequest;
+
   // 주문 상태
   final String status;
 
@@ -53,6 +60,11 @@ class Order {
     required this.productPrice,
     required this.totalPrice,
     this.requestMessage = '',
+    this.recipientName = '',
+    this.recipientPhone = '',
+    this.shippingAddress = '',
+    this.shippingAddressDetail = '',
+    this.deliveryRequest = '',
     required this.status,
     required this.orderDate,
   });
@@ -72,6 +84,11 @@ class Order {
       productPrice: productPrice,
       totalPrice: totalPrice,
       requestMessage: requestMessage,
+      recipientName: recipientName,
+      recipientPhone: recipientPhone,
+      shippingAddress: shippingAddress,
+      shippingAddressDetail: shippingAddressDetail,
+      deliveryRequest: deliveryRequest,
       status: status ?? this.status,
       orderDate: orderDate,
     );
@@ -90,6 +107,11 @@ class Order {
       'productPrice': productPrice,
       'totalPrice': totalPrice,
       'requestMessage': requestMessage,
+      'recipientName': recipientName,
+      'recipientPhone': recipientPhone,
+      'shippingAddress': shippingAddress,
+      'shippingAddressDetail': shippingAddressDetail,
+      'deliveryRequest': deliveryRequest,
       'status': status,
       'orderDate': orderDate.toIso8601String(),
     };
@@ -112,6 +134,11 @@ class Order {
       productPrice: (map['productPrice'] as num?)?.toInt() ?? 0,
       totalPrice: (map['totalPrice'] as num?)?.toInt() ?? 0,
       requestMessage: map['requestMessage']?.toString() ?? '',
+      recipientName: map['recipientName']?.toString() ?? '',
+      recipientPhone: map['recipientPhone']?.toString() ?? '',
+      shippingAddress: map['shippingAddress']?.toString() ?? '',
+      shippingAddressDetail: map['shippingAddressDetail']?.toString() ?? '',
+      deliveryRequest: map['deliveryRequest']?.toString() ?? '',
       status: map['status']?.toString() ?? '주문 접수',
       orderDate: DateTime.parse(map['orderDate'].toString()),
     );

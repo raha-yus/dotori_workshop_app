@@ -9,10 +9,6 @@ import '../notion_ui/screens/e09_screen.dart' as history_ui;
 // 판매자가 전달한 디자인 시안을 확인하고 승인하는 화면입니다.
 // 팀원이 제작한 E05~E09 UI를 재사용합니다.
 //
-// TODO: Proposal 모델 및 AppMemory를 연결합니다.
-// TODO: 최신 시안과 이전 시안을 구분합니다.
-// TODO: 구매자의 시안 선택 및 승인 기능을 구현합니다.
-// TODO: 수정 요청 및 승인 기록을 저장합니다.
 
 class ProposalScreen extends StatelessWidget {
   final String screenId;

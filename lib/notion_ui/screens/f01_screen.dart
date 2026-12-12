@@ -10,7 +10,7 @@ class F01Screen extends StatelessWidget {
     id: "F01", title: "판매자 주문 관리", mode: "page", action: "",
     children: <Widget>[
       const UiNote("판매자 체험 중 · 역할 전환은 마이에서 할 수 있어요."),
-      const UiTabs(<String>["전체","접수","확정 대기","제작 중"]),
+      const UiTabs(<String>["전체","접수","확정 대기","제작 중"], orderFilterScreenId: "F01"),
       UiCard("그림 맞춤 도장",<Widget>[
             const UiBadge("자료 접수"),
             const UiRow("주문번호","DT-001"),

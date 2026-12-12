@@ -20,20 +20,41 @@ const olive = Color(0xFF70783E);
 const line = Color(0xFFE2DACC);
 const soft = Color(0xFFEFEFDF);
 
+const _checkoutFieldLabels = <String>['받는 사람', '연락처', '주소', '상세 주소', '배송 요청사항'];
+
 ThemeData dotoriTheme() => ThemeData(
   useMaterial3: true,
   scaffoldBackgroundColor: ivory,
-  colorScheme: ColorScheme.fromSeed(seedColor: olive, primary: olive, surface: ivory),
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: olive,
+    primary: olive,
+    surface: ivory,
+  ),
   textTheme: const TextTheme(
     bodyMedium: TextStyle(color: brown, fontSize: 14, height: 1.6),
-    titleLarge: TextStyle(color: brown, fontSize: 23, fontWeight: FontWeight.w700),
+    titleLarge: TextStyle(
+      color: brown,
+      fontSize: 23,
+      fontWeight: FontWeight.w700,
+    ),
   ),
-  appBarTheme: const AppBarTheme(backgroundColor: ivory, foregroundColor: brown, centerTitle: false, elevation: 0),
+  appBarTheme: const AppBarTheme(
+    backgroundColor: ivory,
+    foregroundColor: brown,
+    centerTitle: false,
+    elevation: 0,
+  ),
   inputDecorationTheme: InputDecorationTheme(
     filled: true,
     fillColor: Colors.white,
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: line)),
-    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: line)),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: const BorderSide(color: line),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: const BorderSide(color: line),
+    ),
     contentPadding: const EdgeInsets.all(14),
   ),
 );
@@ -73,14 +94,19 @@ const List<Map<String, Object>> _previewOrderSeeds = [
 ];
 
 final List<Product> _productCatalog = _previewOrderSeeds
-    .map((row) => Product(
-          productId: row['productId'] as String,
-          productName: row['product'] as String,
-          description: '',
-          price: row['basePrice'] as int,
-          imagePath: '',
-        ))
+    .map(
+      (row) => Product(
+        productId: row['productId'] as String,
+        productName: row['product'] as String,
+        description: '',
+        price: row['basePrice'] as int,
+        imagePath: '',
+      ),
+    )
     .toList();
+
+// 실제 앱에서는 숨기고 별도 UI 검토 앱에서만 표시합니다.
+bool uiCatalogEnabled = false;
 
 class PreviewState extends ChangeNotifier {
   PreviewState() {
@@ -109,9 +135,9 @@ class PreviewState extends ChangeNotifier {
   };
 
   Product productModel(String name) => _productCatalog.firstWhere(
-        (item) => item.productName == name,
-        orElse: () => _productCatalog[0],
-      );
+    (item) => item.productName == name,
+    orElse: () => _productCatalog[0],
+  );
 
   Order _orderFromSeed(Map<String, Object> row) {
     final model = productModel(row['product'] as String);
@@ -149,36 +175,45 @@ class PreviewState extends ChangeNotifier {
   Future<void> _seedExistingDemoAttachment() async {
     const orderId = 'DT-001';
     const attachmentId = 'SRC-DT-001-v1';
-    final attachments = await _conversationRepository
-        .getAttachmentsByOrderId(orderId);
+    final attachments = await _conversationRepository.getAttachmentsByOrderId(
+      orderId,
+    );
     if (attachments.any((item) => item.attachmentId == attachmentId)) return;
 
     final flow = flowFor(orderId);
     final legacyTime = DateTime(2026, 11, 25, 14, 10);
-    await _conversationRepository.addAttachment(Attachment(
-      attachmentId: attachmentId,
-      orderId: orderId,
-      fileName: flow.sample,
-      description: flow.description,
-      samplePath: 'assets/samples/acorn.jpg',
-      type: '원본 자료',
-      uploaderId: 'buyer-demo',
-      uploadedAt: legacyTime,
-    ));
+    await _conversationRepository.addAttachment(
+      Attachment(
+        attachmentId: attachmentId,
+        orderId: orderId,
+        fileName: flow.sample,
+        description: flow.description,
+        samplePath: 'assets/samples/acorn.jpg',
+        type: '원본 자료',
+        uploaderId: 'buyer-demo',
+        uploadedAt: legacyTime,
+      ),
+    );
     flow.registeredAt ??= legacyTime;
     flow.submitted = true;
   }
 
   Future<void> _loadOrderConversation(String orderId) async {
-    final messages = await _conversationRepository
-        .getMessagesByOrderId(orderId);
-    final attachments = await _conversationRepository
-        .getAttachmentsByOrderId(orderId);
-    final proposals = await _conversationRepository
-        .getProposalsByOrderId(orderId);
-    final approvals = await _conversationRepository
-        .getApprovalsByOrderId(orderId);
-    final histories = await _orderRepository.getStatusHistoriesByOrderId(orderId);
+    final messages = await _conversationRepository.getMessagesByOrderId(
+      orderId,
+    );
+    final attachments = await _conversationRepository.getAttachmentsByOrderId(
+      orderId,
+    );
+    final proposals = await _conversationRepository.getProposalsByOrderId(
+      orderId,
+    );
+    final approvals = await _conversationRepository.getApprovalsByOrderId(
+      orderId,
+    );
+    final histories = await _orderRepository.getStatusHistoriesByOrderId(
+      orderId,
+    );
     final issue = await _orderRepository.getProductionIssueByOrderId(orderId);
     _messagesByOrder[orderId] = List<Message>.unmodifiable(messages);
     _attachmentsByOrder[orderId] = List<Attachment>.unmodifiable(attachments);
@@ -192,27 +227,43 @@ class PreviewState extends ChangeNotifier {
   }
 
   void _syncFinishedFlow(String orderId) {
-    final items = (_attachmentsByOrder[orderId] ?? const <Attachment>[])
-        .where((a) => a.type == '완성품').toList()
-      ..sort((a, b) => a.version.compareTo(b.version));
+    final items =
+        (_attachmentsByOrder[orderId] ?? const <Attachment>[])
+            .where((a) => a.type == '완성품')
+            .toList()
+          ..sort((a, b) => a.version.compareTo(b.version));
     if (items.isEmpty) return;
     final approvals = _approvalsByOrder[orderId] ?? const <Approval>[];
     final history = <Map<String, Object>>[];
     for (final item in items) {
-      final related = approvals.where((a) => a.targetType == 'attachment' &&
-          a.targetId == item.attachmentId && a.approvalType == 'finishedProduct').toList()
-        ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
+      final related =
+          approvals
+              .where(
+                (a) =>
+                    a.targetType == 'attachment' &&
+                    a.targetId == item.attachmentId &&
+                    a.approvalType == 'finishedProduct',
+              )
+              .toList()
+            ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
       final approved = related.where((a) => a.approvalStatus == 'approved');
-      final revision = related.where((a) => a.approvalStatus == 'revisionRequested');
+      final revision = related.where(
+        (a) => a.approvalStatus == 'revisionRequested',
+      );
       final snapshot = <String, Object>{
-        'attachmentId': item.attachmentId, 'version': item.version,
-        'sample': item.fileName, 'description': item.description,
-        'samplePath': item.samplePath, 'registeredAt': item.uploadedAt,
+        'attachmentId': item.attachmentId,
+        'version': item.version,
+        'sample': item.fileName,
+        'description': item.description,
+        'samplePath': item.samplePath,
+        'registeredAt': item.uploadedAt,
       };
       if (approved.isNotEmpty) {
         snapshot['approvedAt'] = approved.last.approvedAt;
         final order = _orders.where((o) => o.orderId == orderId);
-        snapshot['approvedBy'] = order.isEmpty ? approved.last.approvedBy : order.first.buyerName;
+        snapshot['approvedBy'] = order.isEmpty
+            ? approved.last.approvedBy
+            : order.first.buyerName;
       }
       if (revision.isNotEmpty) {
         snapshot['revisionNote'] = revision.last.comment;
@@ -226,13 +277,20 @@ class PreviewState extends ChangeNotifier {
     flow.finishedProductUploaded = true;
     flow.finishedProductUploadedAt = latest['registeredAt'] as DateTime;
     flow.latestFinishedProduct = latest;
-    flow.finishedProductHistory..clear()..addAll(history);
+    flow.finishedProductHistory
+      ..clear()
+      ..addAll(history);
     flow.finishedProductApproved = latest['approvedAt'] != null;
-    flow.finishedProductApprovedVersion = flow.finishedProductApproved ? latest['version'] as int : 0;
+    flow.finishedProductApprovedVersion = flow.finishedProductApproved
+        ? latest['version'] as int
+        : 0;
     flow.finishedProductApprovedAt = latest['approvedAt'] as DateTime?;
     flow.approvedFinishedProduct = flow.finishedProductApproved ? latest : null;
-    flow.finishedProductRevisionRequested = latest['revisionRequestedAt'] != null && !flow.finishedProductApproved;
-    flow.finishedProductRevisionNote = flow.finishedProductRevisionRequested ? latest['revisionNote'] as String? ?? '' : '';
+    flow.finishedProductRevisionRequested =
+        latest['revisionRequestedAt'] != null && !flow.finishedProductApproved;
+    flow.finishedProductRevisionNote = flow.finishedProductRevisionRequested
+        ? latest['revisionNote'] as String? ?? ''
+        : '';
   }
 
   void _syncProgress(String orderId) {
@@ -242,9 +300,18 @@ class PreviewState extends ChangeNotifier {
     final flow = flowFor(orderId);
     final history = _statusHistoriesByOrder[orderId] ?? const <StatusHistory>[];
     final attachments = _attachmentsByOrder[orderId] ?? const <Attachment>[];
-    if (attachments.any((a) => a.type == '원본 자료')) { flow.registered = true; flow.submitted = true; }
-    flow.started = history.any((h) => h.newStatus == '시안 준비 중') || (_proposalsByOrder[orderId]?.isNotEmpty ?? false);
-    flow.generalProductionStarted = order.product.productName == '일반 도장' && history.any((h) => h.newStatus == '제작 중' && h.description == '일반 도장 제작을 시작했습니다.');
+    if (attachments.any((a) => a.type == '원본 자료')) {
+      flow.registered = true;
+      flow.submitted = true;
+    }
+    flow.started =
+        history.any((h) => h.newStatus == '시안 준비 중') ||
+        (_proposalsByOrder[orderId]?.isNotEmpty ?? false);
+    flow.generalProductionStarted =
+        order.product.productName == '일반 도장' &&
+        history.any(
+          (h) => h.newStatus == '제작 중' && h.description == '일반 도장 제작을 시작했습니다.',
+        );
     final shipped = history.where((h) => h.newStatus == '배송 중');
     final arrived = history.where((h) => h.newStatus == '주문 완료');
     flow.shipped = shipped.isNotEmpty || arrived.isNotEmpty;
@@ -259,8 +326,24 @@ class PreviewState extends ChangeNotifier {
     flow.alternativeProposal = issue?.alternative ?? '';
     flow.alternativeSentAt = issue?.createdAt;
     flow.productionRecords.clear();
-    if (issue != null) flow.productionRecords.add(PreviewOrderRecord(title: '대체 제작 안내', details: '제작이 어려운 부분: ${issue.reason}\n제안 대안: ${issue.alternative}', createdAt: issue.createdAt));
-    if (cancels.isNotEmpty) flow.productionRecords.add(PreviewOrderRecord(title: '협의 후 모의 주문 취소', details: cancels.last.description, createdAt: cancels.last.changedAt));
+    if (issue != null) {
+      flow.productionRecords.add(
+        PreviewOrderRecord(
+          title: '대체 제작 안내',
+          details: '제작이 어려운 부분: ${issue.reason}\n제안 대안: ${issue.alternative}',
+          createdAt: issue.createdAt,
+        ),
+      );
+    }
+    if (cancels.isNotEmpty) {
+      flow.productionRecords.add(
+        PreviewOrderRecord(
+          title: '협의 후 모의 주문 취소',
+          details: cancels.last.description,
+          createdAt: cancels.last.changedAt,
+        ),
+      );
+    }
   }
 
   Map<String, Object> _proposalSnapshotForVersion(
@@ -274,7 +357,9 @@ class PreviewState extends ChangeNotifier {
         .toList();
     final latest = versionProposals.last;
     String sampleFor(String candidate, {bool secondary = false}) {
-      final matches = versionProposals.where((item) => item.candidate == candidate);
+      final matches = versionProposals.where(
+        (item) => item.candidate == candidate,
+      );
       if (matches.isEmpty) return '';
       final suffix = secondary ? '-secondary' : '-main';
       for (final attachment in attachments) {
@@ -285,6 +370,7 @@ class PreviewState extends ChangeNotifier {
       }
       return '';
     }
+
     final snapshot = <String, Object>{
       'version': version,
       'candidateASample': sampleFor('A'),
@@ -299,26 +385,32 @@ class PreviewState extends ChangeNotifier {
       'proposalIds': versionProposals.map((item) => item.proposalId).toList(),
     };
     final targetIds = versionProposals.map((item) => item.proposalId).toSet();
-    final approval = approvals
-        .where((item) =>
-            item.targetType == 'proposal' &&
-            targetIds.contains(item.targetId) &&
-            item.approvalStatus == 'approved')
-        .toList()
-      ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
+    final approval =
+        approvals
+            .where(
+              (item) =>
+                  item.targetType == 'proposal' &&
+                  targetIds.contains(item.targetId) &&
+                  item.approvalStatus == 'approved',
+            )
+            .toList()
+          ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
     if (approval.isNotEmpty) {
       final approved = approval.last;
       snapshot['approvedBy'] = '구매자';
       snapshot['approvedAt'] = approved.approvedAt;
       snapshot['approvedProposalId'] = approved.targetId;
     }
-    final revisionRequests = approvals
-        .where((item) =>
-            item.targetType == 'proposal' &&
-            targetIds.contains(item.targetId) &&
-            item.approvalStatus == 'revisionRequested')
-        .toList()
-      ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
+    final revisionRequests =
+        approvals
+            .where(
+              (item) =>
+                  item.targetType == 'proposal' &&
+                  targetIds.contains(item.targetId) &&
+                  item.approvalStatus == 'revisionRequested',
+            )
+            .toList()
+          ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
     if (revisionRequests.isNotEmpty) {
       snapshot['revisionNote'] = revisionRequests.last.comment;
       snapshot['revisionRequestedAt'] = revisionRequests.last.approvedAt;
@@ -338,27 +430,35 @@ class PreviewState extends ChangeNotifier {
         .where((item) => item.version == latestVersion)
         .toList();
     final latestIds = latestProposals.map((item) => item.proposalId).toSet();
-    final latestRevision = approvals
-        .where((item) =>
-            item.targetType == 'proposal' &&
-            latestIds.contains(item.targetId) &&
-            item.approvalStatus == 'revisionRequested')
-        .toList()
-      ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
-    final latestApproval = approvals
-        .where((item) =>
-            item.targetType == 'proposal' &&
-            latestIds.contains(item.targetId) &&
-            item.approvalStatus == 'approved')
-        .toList()
-      ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
+    final latestRevision =
+        approvals
+            .where(
+              (item) =>
+                  item.targetType == 'proposal' &&
+                  latestIds.contains(item.targetId) &&
+                  item.approvalStatus == 'revisionRequested',
+            )
+            .toList()
+          ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
+    final latestApproval =
+        approvals
+            .where(
+              (item) =>
+                  item.targetType == 'proposal' &&
+                  latestIds.contains(item.targetId) &&
+                  item.approvalStatus == 'approved',
+            )
+            .toList()
+          ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
     final history = versions
-        .map((version) => _proposalSnapshotForVersion(
-              proposals,
-              _attachmentsByOrder[orderId] ?? const <Attachment>[],
-              approvals,
-              version,
-            ))
+        .map(
+          (version) => _proposalSnapshotForVersion(
+            proposals,
+            _attachmentsByOrder[orderId] ?? const <Attachment>[],
+            approvals,
+            version,
+          ),
+        )
         .toList();
     final flow = flowFor(orderId);
     final latestSnapshot = history.last;
@@ -393,8 +493,8 @@ class PreviewState extends ChangeNotifier {
       (item) => item.proposalId == flow.selectedProposalId,
     );
     if (selected.isEmpty || flow.selectedProposalVersion != latestVersion) {
-      final preferredCandidate = latestProposals.any((item) =>
-              item.candidate == 'A')
+      final preferredCandidate =
+          latestProposals.any((item) => item.candidate == 'A')
           ? 'A'
           : latestProposals.first.candidate;
       final preferred = latestProposals.firstWhere(
@@ -426,7 +526,9 @@ class PreviewState extends ChangeNotifier {
       final order = await _orderRepository.getOrderById(orderId);
       if (order == null) return false;
       final senderId = senderRole == '판매자' ? order.sellerId : order.buyerId;
-      final senderName = senderRole == '판매자' ? order.sellerName : order.buyerName;
+      final senderName = senderRole == '판매자'
+          ? order.sellerName
+          : order.buyerName;
       final sentAt = DateTime.now();
       final message = Message(
         messageId: 'MSG-${sentAt.microsecondsSinceEpoch}',
@@ -448,8 +550,7 @@ class PreviewState extends ChangeNotifier {
   Future<bool> registerSelectedSource() async {
     final orderId = selectedOrderId;
     final registeringRole = role;
-    if (registeringRole != '구매자' ||
-        !_registeringSourceOrders.add(orderId)) {
+    if (registeringRole != '구매자' || !_registeringSourceOrders.add(orderId)) {
       return false;
     }
     try {
@@ -459,16 +560,18 @@ class PreviewState extends ChangeNotifier {
       if (flow.registered || flow.sample.trim().isEmpty) return false;
 
       final registeredAt = DateTime.now();
-      await _conversationRepository.addAttachment(Attachment(
-        attachmentId: 'SRC-${order.orderId}-v1',
-        orderId: order.orderId,
-        fileName: flow.sample,
-        description: flow.description.trim(),
-        samplePath: 'assets/samples/acorn.jpg',
-        type: '원본 자료',
-        uploaderId: order.buyerId,
-        uploadedAt: registeredAt,
-      ));
+      await _conversationRepository.addAttachment(
+        Attachment(
+          attachmentId: 'SRC-${order.orderId}-v1',
+          orderId: order.orderId,
+          fileName: flow.sample,
+          description: flow.description.trim(),
+          samplePath: 'assets/samples/acorn.jpg',
+          type: '원본 자료',
+          uploaderId: order.buyerId,
+          uploadedAt: registeredAt,
+        ),
+      );
       flow.description = flow.description.trim();
       flow.registered = true;
       flow.submitted = true;
@@ -485,17 +588,19 @@ class PreviewState extends ChangeNotifier {
   List<Proposal> latestProposalsFor(String orderId) {
     final proposals = _proposalsByOrder[orderId] ?? const <Proposal>[];
     if (proposals.isEmpty) return const <Proposal>[];
-    final version = proposals.map((item) => item.version).reduce(
-          (a, b) => a > b ? a : b,
-        );
+    final version = proposals
+        .map((item) => item.version)
+        .reduce((a, b) => a > b ? a : b);
     return proposals.where((item) => item.version == version).toList();
   }
 
   bool _hasRevisionRequest(String orderId, String proposalId) =>
-      (_approvalsByOrder[orderId] ?? const <Approval>[]).any((item) =>
-          item.targetType == 'proposal' &&
-          item.targetId == proposalId &&
-          item.approvalStatus == 'revisionRequested');
+      (_approvalsByOrder[orderId] ?? const <Approval>[]).any(
+        (item) =>
+            item.targetType == 'proposal' &&
+            item.targetId == proposalId &&
+            item.approvalStatus == 'revisionRequested',
+      );
 
   // 후보 선택은 최종 승인과 분리해 주문별 진행 상태에만 기록합니다.
   bool selectProposalCandidate(String candidate) {
@@ -542,54 +647,61 @@ class PreviewState extends ChangeNotifier {
       if (isDiy
           ? bodySample.trim().isEmpty || stampSample.trim().isEmpty
           : candidateASample.trim().isEmpty ||
-              (hasCandidateB && candidateBSample.trim().isEmpty)) {
+                (hasCandidateB && candidateBSample.trim().isEmpty)) {
         return null;
       }
       final existing = _proposalsByOrder[orderId] ?? const <Proposal>[];
       final version = existing.isEmpty
           ? 1
-          : existing.map((item) => item.version).reduce(
-                (a, b) => a > b ? a : b,
-              ) + 1;
+          : existing
+                    .map((item) => item.version)
+                    .reduce((a, b) => a > b ? a : b) +
+                1;
       final createdAt = DateTime.now();
       final records = <Proposal>[];
       if (isDiy) {
-        records.add(Proposal(
-          proposalId: 'PROP-$orderId-v$version-DIY',
-          orderId: orderId,
-          title: 'DIY 시안',
-          description: description,
-          candidate: 'DIY',
-          version: version,
-          sellerId: order.sellerId,
-          createdAt: createdAt,
-        ));
+        records.add(
+          Proposal(
+            proposalId: 'PROP-$orderId-v$version-DIY',
+            orderId: orderId,
+            title: 'DIY 시안',
+            description: description,
+            candidate: 'DIY',
+            version: version,
+            sellerId: order.sellerId,
+            createdAt: createdAt,
+          ),
+        );
       } else {
         if (candidateASample.trim().isNotEmpty) {
-          records.add(Proposal(
-            proposalId: 'PROP-$orderId-v$version-A',
-            orderId: orderId,
-            title: '시안 후보 A',
-            description: description,
-            candidate: 'A',
-            hasCandidateB: hasCandidateB,
-            version: version,
-            sellerId: order.sellerId,
-            createdAt: createdAt,
-          ));
+          records.add(
+            Proposal(
+              proposalId: 'PROP-$orderId-v$version-A',
+              orderId: orderId,
+              title: '시안 후보 A',
+              description: description,
+              candidate: 'A',
+              hasCandidateB: hasCandidateB,
+              version: version,
+              sellerId: order.sellerId,
+              createdAt: createdAt,
+            ),
+          );
         }
         if (hasCandidateB && candidateBSample.trim().isNotEmpty) {
-          records.add(Proposal(
-            proposalId: 'PROP-$orderId-v$version-B',
-            orderId: orderId,
-            title: '시안 후보 B',
-            description: description,
-            candidate: 'B',
-            hasCandidateB: true,
-            version: version,
-            sellerId: order.sellerId,
-            createdAt: createdAt,
-          ));
+          records.add(
+            Proposal(
+              proposalId: 'PROP-$orderId-v$version-B',
+              orderId: orderId,
+              title: '시안 후보 B',
+              description: description,
+              candidate: 'B',
+              hasCandidateB: true,
+              version: version,
+              sellerId: order.sellerId,
+              createdAt: createdAt,
+            ),
+          );
         }
       }
       if (records.isEmpty) return null;
@@ -600,23 +712,25 @@ class PreviewState extends ChangeNotifier {
           'A' => <(String, String)>[('main', candidateASample.trim())],
           'B' => <(String, String)>[('main', candidateBSample.trim())],
           _ => <(String, String)>[
-              ('main', bodySample.trim()),
-              ('secondary', stampSample.trim()),
-            ],
+            ('main', bodySample.trim()),
+            ('secondary', stampSample.trim()),
+          ],
         };
         for (final (part, sample) in samples) {
-          await _conversationRepository.addAttachment(Attachment(
-            attachmentId: 'ATT-${proposal.proposalId}-$part',
-            orderId: orderId,
-            fileName: sample,
-            description: '',
-            samplePath: 'assets/samples/acorn.jpg',
-            type: '시안',
-            uploaderId: order.sellerId,
-            uploadedAt: createdAt,
-            version: version,
-            relatedProposalId: proposal.proposalId,
-          ));
+          await _conversationRepository.addAttachment(
+            Attachment(
+              attachmentId: 'ATT-${proposal.proposalId}-$part',
+              orderId: orderId,
+              fileName: sample,
+              description: '',
+              samplePath: 'assets/samples/acorn.jpg',
+              type: '시안',
+              uploaderId: order.sellerId,
+              uploadedAt: createdAt,
+              version: version,
+              relatedProposalId: proposal.proposalId,
+            ),
+          );
         }
       }
       await _loadOrderConversation(orderId);
@@ -654,17 +768,19 @@ class PreviewState extends ChangeNotifier {
         return false;
       }
       final requestedAt = DateTime.now();
-      await _conversationRepository.addApproval(Approval(
-        approvalId: 'APR-${requestedAt.microsecondsSinceEpoch}',
-        orderId: orderId,
-        targetType: 'proposal',
-        targetId: proposal.first.proposalId,
-        approvalType: 'designProposal',
-        approvalStatus: 'revisionRequested',
-        approvedBy: order.buyerId,
-        comment: comment.trim(),
-        approvedAt: requestedAt,
-      ));
+      await _conversationRepository.addApproval(
+        Approval(
+          approvalId: 'APR-${requestedAt.microsecondsSinceEpoch}',
+          orderId: orderId,
+          targetType: 'proposal',
+          targetId: proposal.first.proposalId,
+          approvalType: 'designProposal',
+          approvalStatus: 'revisionRequested',
+          approvedBy: order.buyerId,
+          comment: comment.trim(),
+          approvedAt: requestedAt,
+        ),
+      );
       await _loadOrderConversation(orderId);
       await _syncOrderStatuses();
       notifyListeners();
@@ -699,25 +815,30 @@ class PreviewState extends ChangeNotifier {
         return false;
       }
       final approvals = _approvalsByOrder[orderId] ?? const <Approval>[];
-      if (approvals.any((item) =>
-          item.targetType == 'proposal' &&
-          item.targetId == proposal.first.proposalId &&
-          item.approvalStatus == 'approved')) {
+      if (approvals.any(
+        (item) =>
+            item.targetType == 'proposal' &&
+            item.targetId == proposal.first.proposalId &&
+            item.approvalStatus == 'approved',
+      )) {
         return false;
       }
 
       final approvedAt = DateTime.now();
-      await _conversationRepository.addApproval(Approval(
-        approvalId: 'APR-${approvedAt.microsecondsSinceEpoch}',
-        orderId: orderId,
-        targetType: 'proposal',
-        targetId: proposal.first.proposalId,
-        approvalType: 'designProposal',
-        approvalStatus: 'approved',
-        approvedBy: order.buyerId,
-        comment: '후보 ${proposal.first.candidate} · v${proposal.first.version}',
-        approvedAt: approvedAt,
-      ));
+      await _conversationRepository.addApproval(
+        Approval(
+          approvalId: 'APR-${approvedAt.microsecondsSinceEpoch}',
+          orderId: orderId,
+          targetType: 'proposal',
+          targetId: proposal.first.proposalId,
+          approvalType: 'designProposal',
+          approvalStatus: 'approved',
+          approvedBy: order.buyerId,
+          comment:
+              '후보 ${proposal.first.candidate} · v${proposal.first.version}',
+          approvedAt: approvedAt,
+        ),
+      );
       final statusUpdated = await _orderRepository.updateOrderStatus(
         orderId,
         '제작 중',
@@ -743,128 +864,276 @@ class PreviewState extends ChangeNotifier {
     if (selectedOrderId != orderId) return false;
     final order = await _orderRepository.getOrderById(orderId);
     final flow = flowFor(orderId);
-    if (role != '판매자' || order == null || order.product.productName != '일반 도장' || order.status == '모의 취소' || flow.generalProductionStarted) return false;
-    if (!await _orderRepository.updateOrderStatus(orderId, '제작 중', changedBy: order.sellerId, description: '일반 도장 제작을 시작했습니다.')) return false;
+    if (role != '판매자' ||
+        order == null ||
+        order.product.productName != '일반 도장' ||
+        order.status == '모의 취소' ||
+        flow.generalProductionStarted) {
+      return false;
+    }
+    if (!await _orderRepository.updateOrderStatus(
+      orderId,
+      '제작 중',
+      changedBy: order.sellerId,
+      description: '일반 도장 제작을 시작했습니다.',
+    )) {
+      return false;
+    }
     _orders = await _orderRepository.getOrders();
     await _loadOrderConversation(orderId);
     return true;
   }
 
   Future<int?> registerFinishedProduct(String orderId) async {
-    if (role != '판매자' || selectedOrderId != orderId || !_mutatingFinishedOrders.add(orderId)) return null;
+    if (role != '판매자' ||
+        selectedOrderId != orderId ||
+        !_mutatingFinishedOrders.add(orderId)) {
+      return null;
+    }
     try {
       final order = await _orderRepository.getOrderById(orderId);
       final flow = flowFor(orderId);
-      final allowed = order?.product.productName == '일반 도장' ? flow.generalProductionStarted : flow.proposalApproved;
+      final allowed = order?.product.productName == '일반 도장'
+          ? flow.generalProductionStarted
+          : flow.proposalApproved;
       final latest = flow.latestFinishedProduct;
-      if (order == null || order.status == '모의 취소' || !allowed || flow.finishedProductApproved || flow.finishedProductSample.trim().isEmpty ||
-          (flow.finishedProductUploaded && !flow.finishedProductRevisionRequested && latest?['sample'] == flow.finishedProductSample && latest?['description'] == flow.finishedProductDescription.trim())) {
+      if (order == null ||
+          order.status == '모의 취소' ||
+          !allowed ||
+          flow.finishedProductApproved ||
+          flow.finishedProductSample.trim().isEmpty ||
+          (flow.finishedProductUploaded &&
+              !flow.finishedProductRevisionRequested &&
+              latest?['sample'] == flow.finishedProductSample &&
+              latest?['description'] ==
+                  flow.finishedProductDescription.trim())) {
         return null;
       }
       final version = flow.finishedProductVersion + 1;
       final now = DateTime.now();
-      await _conversationRepository.addAttachment(Attachment(attachmentId: 'FIN-$orderId-v$version', orderId: orderId,
-        fileName: flow.finishedProductSample, description: flow.finishedProductDescription.trim(), samplePath: 'assets/samples/acorn.jpg',
-        type: '완성품', uploaderId: order.sellerId, uploadedAt: now, version: version));
+      await _conversationRepository.addAttachment(
+        Attachment(
+          attachmentId: 'FIN-$orderId-v$version',
+          orderId: orderId,
+          fileName: flow.finishedProductSample,
+          description: flow.finishedProductDescription.trim(),
+          samplePath: 'assets/samples/acorn.jpg',
+          type: '완성품',
+          uploaderId: order.sellerId,
+          uploadedAt: now,
+          version: version,
+        ),
+      );
       await _loadOrderConversation(orderId);
       await _syncOrderStatuses();
       return version;
-    } finally { _mutatingFinishedOrders.remove(orderId); }
+    } finally {
+      _mutatingFinishedOrders.remove(orderId);
+    }
   }
 
-  Future<bool> requestFinishedProductRevision(String orderId, String comment) async {
-    if (role != '구매자' || selectedOrderId != orderId || comment.trim().isEmpty || !_mutatingFinishedOrders.add(orderId)) return false;
+  Future<bool> requestFinishedProductRevision(
+    String orderId,
+    String comment,
+  ) async {
+    if (role != '구매자' ||
+        selectedOrderId != orderId ||
+        comment.trim().isEmpty ||
+        !_mutatingFinishedOrders.add(orderId)) {
+      return false;
+    }
     try {
       final order = await _orderRepository.getOrderById(orderId);
       final flow = flowFor(orderId);
       final id = flow.latestFinishedProduct?['attachmentId'] as String?;
-      if (order == null || order.status == '모의 취소' || id == null || flow.finishedProductApproved || flow.finishedProductRevisionRequested) return false;
+      if (order == null ||
+          order.status == '모의 취소' ||
+          id == null ||
+          flow.finishedProductApproved ||
+          flow.finishedProductRevisionRequested) {
+        return false;
+      }
       final now = DateTime.now();
-      await _conversationRepository.addApproval(Approval(approvalId: 'APR-FIN-REV-${now.microsecondsSinceEpoch}', orderId: orderId,
-        targetType: 'attachment', targetId: id, approvalType: 'finishedProduct', approvalStatus: 'revisionRequested',
-        approvedBy: order.buyerId, comment: comment.trim(), approvedAt: now));
+      await _conversationRepository.addApproval(
+        Approval(
+          approvalId: 'APR-FIN-REV-${now.microsecondsSinceEpoch}',
+          orderId: orderId,
+          targetType: 'attachment',
+          targetId: id,
+          approvalType: 'finishedProduct',
+          approvalStatus: 'revisionRequested',
+          approvedBy: order.buyerId,
+          comment: comment.trim(),
+          approvedAt: now,
+        ),
+      );
       await _loadOrderConversation(orderId);
       await _syncOrderStatuses();
       return true;
-    } finally { _mutatingFinishedOrders.remove(orderId); }
+    } finally {
+      _mutatingFinishedOrders.remove(orderId);
+    }
   }
 
   Future<bool> approveFinishedProduct(String orderId, int version) async {
-    if (role != '구매자' || selectedOrderId != orderId || !_mutatingFinishedOrders.add(orderId)) return false;
+    if (role != '구매자' ||
+        selectedOrderId != orderId ||
+        !_mutatingFinishedOrders.add(orderId)) {
+      return false;
+    }
     try {
       final order = await _orderRepository.getOrderById(orderId);
       final flow = flowFor(orderId);
       final item = flow.latestFinishedProduct;
       final id = item?['attachmentId'] as String?;
-      if (order == null || order.status == '모의 취소' || id == null || version != flow.finishedProductVersion || item?['version'] != version || flow.finishedProductRevisionRequested || flow.finishedProductApproved) return false;
+      if (order == null ||
+          order.status == '모의 취소' ||
+          id == null ||
+          version != flow.finishedProductVersion ||
+          item?['version'] != version ||
+          flow.finishedProductRevisionRequested ||
+          flow.finishedProductApproved) {
+        return false;
+      }
       final now = DateTime.now();
-      await _conversationRepository.addApproval(Approval(approvalId: 'APR-FIN-OK-${now.microsecondsSinceEpoch}', orderId: orderId,
-        targetType: 'attachment', targetId: id, approvalType: 'finishedProduct', approvalStatus: 'approved', approvedBy: order.buyerId,
-        comment: '완성품 v$version', approvedAt: now));
-      if (!await _orderRepository.updateOrderStatus(orderId, '발송 대기', changedBy: order.buyerId, description: '구매자가 최신 완성품을 확정했습니다.')) {
+      await _conversationRepository.addApproval(
+        Approval(
+          approvalId: 'APR-FIN-OK-${now.microsecondsSinceEpoch}',
+          orderId: orderId,
+          targetType: 'attachment',
+          targetId: id,
+          approvalType: 'finishedProduct',
+          approvalStatus: 'approved',
+          approvedBy: order.buyerId,
+          comment: '완성품 v$version',
+          approvedAt: now,
+        ),
+      );
+      if (!await _orderRepository.updateOrderStatus(
+        orderId,
+        '발송 대기',
+        changedBy: order.buyerId,
+        description: '구매자가 최신 완성품을 확정했습니다.',
+      )) {
         throw StateError('완성품 승인 상태를 저장하지 못했습니다.');
       }
       _orders = await _orderRepository.getOrders();
       await _loadOrderConversation(orderId);
       return true;
-    } finally { _mutatingFinishedOrders.remove(orderId); }
+    } finally {
+      _mutatingFinishedOrders.remove(orderId);
+    }
   }
 
-  Future<bool> changeDeliveryStatus(String orderId, {required bool arrival}) async {
+  Future<bool> changeDeliveryStatus(
+    String orderId, {
+    required bool arrival,
+  }) async {
     if (selectedOrderId != orderId) return false;
     if (!_mutatingFinishedOrders.add(orderId)) return false;
     try {
       final order = await _orderRepository.getOrderById(orderId);
       final flow = flowFor(orderId);
       if (order == null || order.status == '모의 취소') return false;
-      if (arrival ? role != '구매자' || order.status != '배송 중' || flow.received : role != '판매자' || order.status != '발송 대기' || !flow.finishedProductApproved || flow.shipped) return false;
-      if (!await _orderRepository.updateOrderStatus(orderId, arrival ? '주문 완료' : '배송 중', changedBy: arrival ? order.buyerId : order.sellerId,
-          description: arrival ? '구매자가 상품 도착을 확인했습니다.' : '판매자가 주문 발송을 완료했습니다.')) {
+      if (arrival
+          ? role != '구매자' || order.status != '배송 중' || flow.received
+          : role != '판매자' ||
+                order.status != '발송 대기' ||
+                !flow.finishedProductApproved ||
+                flow.shipped) {
+        return false;
+      }
+      if (!await _orderRepository.updateOrderStatus(
+        orderId,
+        arrival ? '주문 완료' : '배송 중',
+        changedBy: arrival ? order.buyerId : order.sellerId,
+        description: arrival ? '구매자가 상품 도착을 확인했습니다.' : '판매자가 주문 발송을 완료했습니다.',
+      )) {
         return false;
       }
       _orders = await _orderRepository.getOrders();
       await _loadOrderConversation(orderId);
       return true;
-    } finally { _mutatingFinishedOrders.remove(orderId); }
+    } finally {
+      _mutatingFinishedOrders.remove(orderId);
+    }
   }
 
   Future<bool> saveProductionIssue(String orderId) async {
-    if (role != '판매자' || selectedOrderId != orderId || !_mutatingFinishedOrders.add(orderId)) return false;
+    if (role != '판매자' ||
+        selectedOrderId != orderId ||
+        !_mutatingFinishedOrders.add(orderId)) {
+      return false;
+    }
     try {
       final order = await _orderRepository.getOrderById(orderId);
       final flow = flowFor(orderId);
       final reason = flow.productionBlockReasonDraft.trim();
       final alternative = flow.alternativeProposalDraft.trim();
-      if (order == null || order.status == '모의 취소' || !canManageProductionIssue(orderId) || reason.isEmpty || alternative.isEmpty || await _orderRepository.getProductionIssueByOrderId(orderId) != null) return false;
+      if (order == null ||
+          order.status == '모의 취소' ||
+          !canManageProductionIssue(orderId) ||
+          reason.isEmpty ||
+          alternative.isEmpty ||
+          await _orderRepository.getProductionIssueByOrderId(orderId) != null) {
+        return false;
+      }
       final now = DateTime.now();
-      await _orderRepository.addProductionIssue(ProductionIssue(issueId: 'ISSUE-$orderId-${now.microsecondsSinceEpoch}', orderId: orderId,
-        reason: reason, alternative: alternative, sellerId: order.sellerId, createdAt: now));
+      await _orderRepository.addProductionIssue(
+        ProductionIssue(
+          issueId: 'ISSUE-$orderId-${now.microsecondsSinceEpoch}',
+          orderId: orderId,
+          reason: reason,
+          alternative: alternative,
+          sellerId: order.sellerId,
+          createdAt: now,
+        ),
+      );
       await _loadOrderConversation(orderId);
       notifyListeners();
       return true;
-    } finally { _mutatingFinishedOrders.remove(orderId); }
+    } finally {
+      _mutatingFinishedOrders.remove(orderId);
+    }
   }
 
   Future<bool> cancelMockOrder(String orderId) async {
-    if (role != '판매자' || selectedOrderId != orderId || !_mutatingFinishedOrders.add(orderId)) return false;
+    if (role != '판매자' ||
+        selectedOrderId != orderId ||
+        !_mutatingFinishedOrders.add(orderId)) {
+      return false;
+    }
     try {
       final order = await _orderRepository.getOrderById(orderId);
       final issue = await _orderRepository.getProductionIssueByOrderId(orderId);
-      if (order == null || order.status == '모의 취소' || issue == null || !canManageProductionIssue(orderId)) return false;
-      if (!await _orderRepository.updateOrderStatus(orderId, '모의 취소', changedBy: order.sellerId,
-          description: '제작 불가: ${issue.reason}\n대안 안내: ${issue.alternative}\n고객 협의 후 취소')) {
+      if (order == null ||
+          order.status == '모의 취소' ||
+          issue == null ||
+          !canManageProductionIssue(orderId)) {
+        return false;
+      }
+      if (!await _orderRepository.updateOrderStatus(
+        orderId,
+        '모의 취소',
+        changedBy: order.sellerId,
+        description:
+            '제작 불가: ${issue.reason}\n대안 안내: ${issue.alternative}\n고객 협의 후 취소',
+      )) {
         return false;
       }
       _orders = await _orderRepository.getOrders();
       await _loadOrderConversation(orderId);
       return true;
-    } finally { _mutatingFinishedOrders.remove(orderId); }
+    } finally {
+      _mutatingFinishedOrders.remove(orderId);
+    }
   }
 
   int _nextAvailableMockOrderNumber() {
     var number = 1;
-    while (_orders.any((order) =>
-        order.orderId == 'MOCK-${number.toString().padLeft(3, '0')}')) {
+    while (_orders.any(
+      (order) => order.orderId == 'MOCK-${number.toString().padLeft(3, '0')}',
+    )) {
       number++;
     }
     return number;
@@ -879,12 +1148,21 @@ class PreviewState extends ChangeNotifier {
       'product': order.product.productName,
       'total': order.totalPrice,
       'status': order.status,
+      'recipientName': order.recipientName,
+      'recipientPhone': order.recipientPhone,
+      'shippingAddress': order.shippingAddress,
+      'shippingAddressDetail': order.shippingAddressDetail,
+      'deliveryRequest': order.deliveryRequest,
       'buyerRoute': seed?['buyerRoute'] ?? (isGeneral ? 'E17' : 'E01'),
       'sellerRoute': seed?['sellerRoute'] ?? (isGeneral ? 'F06' : 'F02'),
     };
   }
+
   String role = '구매자';
   String product = '그림 맞춤 도장';
+  String buyerOrderFilter = '전체';
+  String sellerOrderFilter = '전체';
+  String? completedOrderId;
 
   // 주문 목록에서 선택한 주문 정보는 상품 구매 옵션과 별도로 관리합니다.
   String selectedOrderId = 'DT-001';
@@ -917,17 +1195,33 @@ class PreviewState extends ChangeNotifier {
   List<Map<String, Object>> get allOrders =>
       _orders.map(_orderView).toList(growable: false);
 
+  String orderFilterFor(String screenId) =>
+      screenId == 'F01' ? sellerOrderFilter : buyerOrderFilter;
+
+  void setOrderFilter(String screenId, String value) {
+    if (screenId == 'D01') {
+      buyerOrderFilter = value;
+    } else if (screenId == 'F01') {
+      sellerOrderFilter = value;
+    }
+    // 필터는 화면 표시 상태만 바꾸고 주문 Repository에는 쓰지 않습니다.
+    notifyListeners();
+  }
+
   DateTime orderDateFor(String orderId) =>
       _orders.firstWhere((order) => order.orderId == orderId).orderDate;
 
-  Map<String, Object> get selectedOrder =>
-      orderFor(selectedOrderId);
+  Map<String, Object> get selectedOrder => orderFor(selectedOrderId);
 
-  int get selectedOrderTotal =>
-      selectedOrder['total'] as int;
+  // 선택 ID가 없을 때 다른 주문의 정보를 대신 반환하지 않습니다.
+  Map<String, Object>? orderDataFor(String orderId) {
+    final matches = _orders.where((order) => order.orderId == orderId);
+    return matches.isEmpty ? null : _orderView(matches.first);
+  }
 
-  PreviewOrderFlow get selectedFlow =>
-      flowFor(selectedOrderId);
+  int get selectedOrderTotal => selectedOrder['total'] as int;
+
+  PreviewOrderFlow get selectedFlow => flowFor(selectedOrderId);
 
   String get selectedOrderStatus {
     return statusForOrder(selectedOrderId);
@@ -936,10 +1230,16 @@ class PreviewState extends ChangeNotifier {
   bool canManageProductionIssue(String id) {
     if (!_orders.any((order) => order.orderId == id)) return false;
     final f = flowFor(id);
-    return f.registered && !f.mockCanceled && !f.started && !f.proposalRegistered &&
-        !f.proposalApproved && !f.generalProductionStarted &&
-        !f.finishedProductUploaded && !f.finishedProductApproved &&
-        !f.shipped && !f.received &&
+    return f.registered &&
+        !f.mockCanceled &&
+        !f.started &&
+        !f.proposalRegistered &&
+        !f.proposalApproved &&
+        !f.generalProductionStarted &&
+        !f.finishedProductUploaded &&
+        !f.finishedProductApproved &&
+        !f.shipped &&
+        !f.received &&
         ['자료 접수', '자료 등록 대기', '제작 대기'].contains(orderFor(id)['status']);
   }
 
@@ -1003,22 +1303,25 @@ class PreviewState extends ChangeNotifier {
     for (final attachment in _attachmentsByOrder[orderId] ?? const []) {
       if (attachment.type != '원본 자료') continue;
       final matchingOrders = _orders.where((item) => item.orderId == orderId);
-      files.add(PreviewFileAsset(
-        id: attachment.attachmentId,
-        orderId: attachment.orderId,
-        family: 'source',
-        category: '구매자 자료',
-        title: '주문 원본 자료',
-        sample: attachment.fileName,
-        description: attachment.description,
-        version: attachment.version,
-        uploader: matchingOrders.isEmpty ||
-                attachment.uploaderId != matchingOrders.first.sellerId
-            ? '구매자'
-            : '판매자',
-        createdAt: attachment.uploadedAt,
-        samplePath: attachment.samplePath,
-      ));
+      files.add(
+        PreviewFileAsset(
+          id: attachment.attachmentId,
+          orderId: attachment.orderId,
+          family: 'source',
+          category: '구매자 자료',
+          title: '주문 원본 자료',
+          sample: attachment.fileName,
+          description: attachment.description,
+          version: attachment.version,
+          uploader:
+              matchingOrders.isEmpty ||
+                  attachment.uploaderId != matchingOrders.first.sellerId
+              ? '구매자'
+              : '판매자',
+          createdAt: attachment.uploadedAt,
+          samplePath: attachment.samplePath,
+        ),
+      );
     }
 
     final attachments = _attachmentsByOrder[orderId] ?? const <Attachment>[];
@@ -1037,67 +1340,92 @@ class PreviewState extends ChangeNotifier {
           secondaryAttachment = attachment;
         }
       }
-      final linkedApprovals = approvals.where((item) =>
-          item.targetType == 'proposal' &&
-          item.targetId == proposal.proposalId &&
-          item.approvalStatus == 'approved').toList()
-        ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
-      final revisionRequests = approvals.where((item) =>
-          item.targetType == 'proposal' &&
-          item.targetId == proposal.proposalId &&
-          item.approvalStatus == 'revisionRequested').toList()
-        ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
+      final linkedApprovals =
+          approvals
+              .where(
+                (item) =>
+                    item.targetType == 'proposal' &&
+                    item.targetId == proposal.proposalId &&
+                    item.approvalStatus == 'approved',
+              )
+              .toList()
+            ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
+      final revisionRequests =
+          approvals
+              .where(
+                (item) =>
+                    item.targetType == 'proposal' &&
+                    item.targetId == proposal.proposalId &&
+                    item.approvalStatus == 'revisionRequested',
+              )
+              .toList()
+            ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
       final approved = linkedApprovals.isEmpty ? null : linkedApprovals.last;
-      files.add(PreviewFileAsset(
-        id: proposal.proposalId,
-        orderId: orderId,
-        family: 'proposal-${proposal.candidate}',
-        category: '시안',
-        title: proposal.title,
-        sample: mainAttachment?.fileName ?? '시안 ${proposal.candidate}',
-        description: [
-          if (proposal.candidate.isNotEmpty) '후보: ${proposal.candidate}',
-          if (proposal.description.isNotEmpty) proposal.description,
-          if (secondaryAttachment != null)
-            '보조 자료: ${secondaryAttachment.fileName}',
-          for (final request in revisionRequests)
-            '수정 요청 (${_formatPreviewTime(request.approvedAt)}): ${request.comment}',
-        ].join('\n'),
-        version: proposal.version,
-        uploader: '판매자',
-        createdAt: proposal.createdAt,
-        approvedBy: approved == null
-            ? null
-            : order.isEmpty
-                ? approved.approvedBy
-                : order.first.buyerName,
-        approvedAt: approved?.approvedAt,
-        samplePath: mainAttachment?.samplePath,
-      ));
+      files.add(
+        PreviewFileAsset(
+          id: proposal.proposalId,
+          orderId: orderId,
+          family: 'proposal-${proposal.candidate}',
+          category: '시안',
+          title: proposal.title,
+          sample: mainAttachment?.fileName ?? '시안 ${proposal.candidate}',
+          description: [
+            if (proposal.candidate.isNotEmpty) '후보: ${proposal.candidate}',
+            if (proposal.description.isNotEmpty) proposal.description,
+            if (secondaryAttachment != null)
+              '보조 자료: ${secondaryAttachment.fileName}',
+            for (final request in revisionRequests)
+              '수정 요청 (${_formatPreviewTime(request.approvedAt)}): ${request.comment}',
+          ].join('\n'),
+          version: proposal.version,
+          uploader: '판매자',
+          createdAt: proposal.createdAt,
+          approvedBy: approved == null
+              ? null
+              : order.isEmpty
+              ? approved.approvedBy
+              : order.first.buyerName,
+          approvedAt: approved?.approvedAt,
+          samplePath: mainAttachment?.samplePath,
+        ),
+      );
     }
 
     for (final attachment in attachments.where((item) => item.type == '완성품')) {
-      final approvalsForFile = approvals.where((item) =>
-          item.targetType == 'attachment' && item.targetId == attachment.attachmentId &&
-          item.approvalType == 'finishedProduct' && item.approvalStatus == 'approved').toList()
-        ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
+      final approvalsForFile =
+          approvals
+              .where(
+                (item) =>
+                    item.targetType == 'attachment' &&
+                    item.targetId == attachment.attachmentId &&
+                    item.approvalType == 'finishedProduct' &&
+                    item.approvalStatus == 'approved',
+              )
+              .toList()
+            ..sort((a, b) => a.approvedAt.compareTo(b.approvedAt));
       final approved = approvalsForFile.isEmpty ? null : approvalsForFile.last;
       final version = attachment.version;
-      files.add(PreviewFileAsset(
-        id: attachment.attachmentId,
-        orderId: orderId,
-        family: 'finished',
-        category: '완성품',
-        title: '완성품',
-        sample: attachment.fileName,
-        description: attachment.description,
-        version: version,
-        uploader: '판매자',
-        createdAt: attachment.uploadedAt,
-        approvedBy: approved == null ? null : order.isEmpty ? approved.approvedBy : order.first.buyerName,
-        approvedAt: approved?.approvedAt,
-        samplePath: attachment.samplePath,
-      ));
+      files.add(
+        PreviewFileAsset(
+          id: attachment.attachmentId,
+          orderId: orderId,
+          family: 'finished',
+          category: '완성품',
+          title: '완성품',
+          sample: attachment.fileName,
+          description: attachment.description,
+          version: version,
+          uploader: '판매자',
+          createdAt: attachment.uploadedAt,
+          approvedBy: approved == null
+              ? null
+              : order.isEmpty
+              ? approved.approvedBy
+              : order.first.buyerName,
+          approvedAt: approved?.approvedAt,
+          samplePath: attachment.samplePath,
+        ),
+      );
     }
     return files;
   }
@@ -1146,9 +1474,7 @@ class PreviewState extends ChangeNotifier {
 
     // 상품별 시안 선택 화면
     if (flow.proposalRegistered) {
-      return productName == '전체 DIY 맞춤 도장'
-          ? 'E06'
-          : 'E05';
+      return productName == '전체 DIY 맞춤 도장' ? 'E06' : 'E05';
     }
 
     // 시안 준비 중 화면
@@ -1195,14 +1521,11 @@ class PreviewState extends ChangeNotifier {
 
     // 상품별 시안 작성 화면
     if (flow.started) {
-      return productName == '전체 DIY 맞춤 도장'
-          ? 'F04'
-          : 'F03';
+      return productName == '전체 DIY 맞춤 도장' ? 'F04' : 'F03';
     }
 
     // 구매자의 자료를 확인하는 화면
-    if (flow.registered ||
-        selectedOrderId.startsWith('MOCK-')) {
+    if (flow.registered || selectedOrderId.startsWith('MOCK-')) {
       return 'F02';
     }
 
@@ -1218,15 +1541,12 @@ class PreviewState extends ChangeNotifier {
   }
 
   PreviewOrderFlow flowFor(String orderId) =>
-      orderFlows.putIfAbsent(
-        orderId,
-        () => PreviewOrderFlow(),
-      );
+      orderFlows.putIfAbsent(orderId, () => PreviewOrderFlow());
 
   Map<String, Object> orderFor(String orderId) => allOrders.firstWhere(
-        (order) => order['id'] == orderId,
-        orElse: () => _orderView(_orders.first),
-      );
+    (order) => order['id'] == orderId,
+    orElse: () => _orderView(_orders.first),
+  );
 
   // 상품별 옵션 선택 정보입니다.
   // 빈 문자열은 아직 선택하지 않은 상태를 의미합니다.
@@ -1241,8 +1561,7 @@ class PreviewState extends ChangeNotifier {
   final Map<String, String> fields = {};
   int get base => productModel(product).price;
 
-  int get total =>
-      base + (ink == '구매함 (+2,000원)' ? 2000 : 0) + 2000;
+  int get total => base + (ink == '구매함 (+2,000원)' ? 2000 : 0) + 2000;
 
   // 새로운 상품의 옵션 선택을 시작합니다.
   void resetProductOptions(String productName) {
@@ -1251,6 +1570,9 @@ class PreviewState extends ChangeNotifier {
       design = '';
       ink = '';
       diy = '';
+      for (final label in _checkoutFieldLabels) {
+        fields.remove(label);
+      }
     });
   }
 
@@ -1293,6 +1615,7 @@ class PreviewState extends ChangeNotifier {
 
   // 새로운 모의 주문 번호를 생성합니다.
   String startMockOrder() {
+    completedOrderId = null;
     _nextMockOrderNumber = _nextAvailableMockOrderNumber();
     final id = 'MOCK-${_nextMockOrderNumber.toString().padLeft(3, '0')}';
     _nextMockOrderNumber++;
@@ -1329,17 +1652,32 @@ class PreviewState extends ChangeNotifier {
       ],
       productPrice: model.price,
       totalPrice: total,
-      requestMessage: fields.values.isEmpty ? '' : fields.values.first,
-      status: productName == _previewOrderSeeds[1]['product'] ? seed['status'] as String : '\uC790\uB8CC \uB4F1\uB85D \uB300\uAE30',
+      // 입력 순서에 의존하지 않고 필드별 배송 정보를 주문에 보존합니다.
+      requestMessage: fields['제작 요청사항'] ?? '',
+      recipientName: fields['받는 사람'] ?? '',
+      recipientPhone: fields['연락처'] ?? '',
+      shippingAddress: fields['주소'] ?? '',
+      shippingAddressDetail: fields['상세 주소'] ?? '',
+      deliveryRequest: fields['배송 요청사항'] ?? '',
+      status: productName == _previewOrderSeeds[1]['product']
+          ? seed['status'] as String
+          : '\uC790\uB8CC \uB4F1\uB85D \uB300\uAE30',
       orderDate: completedAt,
     );
     await _orderRepository.addOrder(order);
-    await _orderRepository.addStatusHistory(StatusHistory(
-      historyId: 'STATUS-$id-${completedAt.microsecondsSinceEpoch}', orderId: id,
-      previousStatus: '', newStatus: order.status, changedBy: order.buyerId,
-      changedAt: completedAt, description: '모의 결제가 완료되어 주문이 생성되었습니다.',
-    ));
+    await _orderRepository.addStatusHistory(
+      StatusHistory(
+        historyId: 'STATUS-$id-${completedAt.microsecondsSinceEpoch}',
+        orderId: id,
+        previousStatus: '',
+        newStatus: order.status,
+        changedBy: order.buyerId,
+        changedAt: completedAt,
+        description: '모의 결제가 완료되어 주문이 생성되었습니다.',
+      ),
+    );
     _orders = await _orderRepository.getOrders();
+    completedOrderId = id;
     orderFlows[id] = PreviewOrderFlow(
       generalDesignAtOrder: productName == _previewOrderSeeds[1]['product']
           ? design
@@ -1353,7 +1691,8 @@ class PreviewState extends ChangeNotifier {
     pendingPreviewOrderId = null;
     notifyListeners();
   }
-// 상태 변경 후 연결된 화면을 갱신합니다.
+
+  // 상태 변경 후 연결된 화면을 갱신합니다.
   void update(VoidCallback edit) {
     edit();
     unawaited(_syncOrderStatuses());
@@ -1374,7 +1713,8 @@ class PreviewState extends ChangeNotifier {
     }
     _orders = await _orderRepository.getOrders();
     for (final order in _orders) {
-      _statusHistoriesByOrder[order.orderId] = await _orderRepository.getStatusHistoriesByOrderId(order.orderId);
+      _statusHistoriesByOrder[order.orderId] = await _orderRepository
+          .getStatusHistoriesByOrderId(order.orderId);
       _syncProgress(order.orderId);
     }
     notifyListeners();
@@ -1490,7 +1830,11 @@ class PreviewOrderFlow {
 class PreviewOrderRecord {
   final String title, details;
   final DateTime createdAt;
-  const PreviewOrderRecord({required this.title, required this.details, required this.createdAt});
+  const PreviewOrderRecord({
+    required this.title,
+    required this.details,
+    required this.createdAt,
+  });
 }
 
 class PreviewFileAsset {
@@ -1553,7 +1897,14 @@ class ScreenInfo {
 class UiPage extends StatefulWidget {
   final String id, title, mode, action;
   final List<Widget> children;
-  const UiPage({super.key, required this.id, required this.title, required this.children, this.mode = 'page', this.action = ''});
+  const UiPage({
+    super.key,
+    required this.id,
+    required this.title,
+    required this.children,
+    this.mode = 'page',
+    this.action = '',
+  });
   @override
   State<UiPage> createState() => UiPageState();
 }
@@ -1569,11 +1920,20 @@ class UiPageState extends State<UiPage> {
   String editingCandidate = 'A';
   int historyIndex = 0;
   final scroll = ScrollController();
-  
+
   @override
   void initState() {
     super.initState();
     proposalDescription.text = preview.selectedFlow.proposalDescription;
+
+    // C01의 기본 입력값도 주문에 저장되도록 필드별로 초기화합니다.
+    if (widget.id == 'C01') {
+      for (final field in widget.children.whereType<UiField>()) {
+        if (_checkoutFieldLabels.contains(field.label)) {
+          preview.fields.putIfAbsent(field.label, () => field.initialValue);
+        }
+      }
+    }
 
     // 상품별 옵션 화면에 맞는 상품을 설정합니다.
     if (widget.id == 'B07') {
@@ -1600,11 +1960,18 @@ class UiPageState extends State<UiPage> {
     }
   }
 
-  void refresh() { if (mounted) setState(() {}); }
+  void refresh() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
     preview.removeListener(refresh);
-    message.dispose(); proposalDescription.dispose(); revisionNote.dispose(); focus.dispose(); scroll.dispose();
+    message.dispose();
+    proposalDescription.dispose();
+    revisionNote.dispose();
+    focus.dispose();
+    scroll.dispose();
     super.dispose();
   }
 
@@ -1621,7 +1988,10 @@ class UiPageState extends State<UiPage> {
 
   void openOrder(String orderId) {
     preview.selectOrder(orderId);
-    if (widget.id == 'D01') { go('D02'); return; }
+    if (widget.id == 'D01') {
+      go('D02');
+      return;
+    }
     if (widget.id == 'F01') {
       go(preview.selectedSellerRoute);
     }
@@ -1630,13 +2000,13 @@ class UiPageState extends State<UiPage> {
   void openBuyerConversation() {
     go(preview.selectedBuyerRoute);
   }
+
   // Change roles and discard the previous role's navigation history.
   void changeRole(String role) {
     preview.update(() => preview.role = role);
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      role == '판매자' ? 'F01' : 'B01',
-      (route) => false,
-    );
+    Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(role == '판매자' ? 'F01' : 'B01', (route) => false);
   }
 
   // 모의 결제를 시작하고 결제 처리 화면으로 이동합니다.
@@ -1660,20 +2030,18 @@ class UiPageState extends State<UiPage> {
     final result = preview.paymentResult;
 
     // 결제 처리 과정을 시연하기 위해 잠시 대기합니다.
-    await Future<void>.delayed(
-      const Duration(seconds: 2),
-    );
+    await Future<void>.delayed(const Duration(seconds: 2));
 
     // 화면이 종료된 경우 추가 이동을 하지 않습니다.
     if (!mounted) return;
 
-    if (result == '성공') await preview.finishMockOrder(completedAt: DateTime.now());
+    if (result == '성공') {
+      await preview.finishMockOrder(completedAt: DateTime.now());
+    }
     if (!mounted) return;
 
     // 성공 또는 실패 화면으로 이동합니다.
-    Navigator.of(context).pushReplacementNamed(
-      result == '성공' ? 'C06' : 'C05',
-    );
+    Navigator.of(context).pushReplacementNamed(result == '성공' ? 'C06' : 'C05');
   }
 
   void feedback(String value) {
@@ -1681,33 +2049,60 @@ class UiPageState extends State<UiPage> {
     message.selection = TextSelection.collapsed(offset: value.length);
     focus.requestFocus();
   }
-  
+
   // 구매자와 판매자의 주문 목록을 동일한 임시 데이터로 구성합니다.
   List<Widget> _includeAllPreviewOrders(List<Widget> children) {
+    final filter = preview.orderFilterFor(widget.id);
+    final orders = preview.allOrders
+        .where((order) {
+          final status = order['status'] as String;
+          if (filter == '전체') return true;
+          if (widget.id == 'D01') {
+            if (filter == '도착') return status == '주문 완료';
+            if (filter == '진행 중') {
+              return !['주문 완료', '모의 취소'].contains(status);
+            }
+          } else if (widget.id == 'F01') {
+            if (filter == '접수') {
+              return ['자료 접수', '자료 등록 대기', '제작 대기'].contains(status);
+            }
+            if (filter == '확정 대기') {
+              return ['시안 확인 중', '완성품 확인 중'].contains(status);
+            }
+            if (filter == '제작 중') {
+              return ['시안 준비 중', '제작 중', '완성품 수정 중'].contains(status);
+            }
+          }
+          return false;
+        })
+        .toList(growable: false);
     final result = <Widget>[
       // 기존 안내 문구와 상태 필터를 유지합니다.
       ...children.where((child) => child is! UiCard),
     ];
 
     // 모든 주문을 동일한 형식으로 표시합니다.
-    for (final order in preview.allOrders) {
+    if (orders.isEmpty) {
+      final emptyMessage = filter == '전체'
+          ? (widget.id == 'F01' ? '접수된 주문이 없어요.' : '주문이 없어요.')
+          : '선택한 상태의 주문이 없어요.';
+      result.add(UiNote(emptyMessage));
+    }
+
+    // 선택된 상태의 주문만 카드로 표시하며 원본 주문 목록은 유지합니다.
+    for (final order in orders) {
       final orderId = order['id'] as String;
       result.add(
-        UiCard(
-          order['product'] as String,
-          [
-            UiBadge(preview.statusForOrder(orderId)),
-            UiRow('주문번호', orderId),
-            UiRow('주문일', _formatOrderDate(preview.orderDateFor(orderId))),
-            UiRow('배송비 포함', won(order['total'] as int)),
-            UiButton(
-              widget.id == 'D01'
-                  ? '주문 상세 보기'
-                  : '제작 소통방 열기',
-              secondary: true,
-            ),
-          ],
-        ),
+        UiCard(order['product'] as String, [
+          UiBadge(preview.statusForOrder(orderId)),
+          UiRow('주문번호', orderId),
+          UiRow('주문일', _formatOrderDate(preview.orderDateFor(orderId))),
+          UiRow('배송비 포함', won(order['total'] as int)),
+          UiButton(
+            widget.id == 'D01' ? '주문 상세 보기' : '제작 소통방 열기',
+            secondary: true,
+          ),
+        ]),
       );
     }
 
@@ -1736,15 +2131,19 @@ class UiPageState extends State<UiPage> {
     }
     if (id == 'F12' && label == '대안 안내 보내기') {
       final f = preview.selectedFlow;
-      if (preview.role != '판매자' || !preview.canManageProductionIssue(preview.selectedOrderId)) {
-        _showProposalMessage('제작 시작 전 접수 단계의 주문만 대안을 안내할 수 있어요.'); return;
+      if (preview.role != '판매자' ||
+          !preview.canManageProductionIssue(preview.selectedOrderId)) {
+        _showProposalMessage('제작 시작 전 접수 단계의 주문만 대안을 안내할 수 있어요.');
+        return;
       }
       if (f.alternativeSentAt != null) {
         _showProposalMessage('이 주문에는 이미 제작 불가 대안을 안내했어요.');
         return;
       }
-      if (f.productionBlockReasonDraft.trim().isEmpty || f.alternativeProposalDraft.trim().isEmpty) {
-        _showProposalMessage('제작이 어려운 부분과 대안을 모두 입력해주세요.'); return;
+      if (f.productionBlockReasonDraft.trim().isEmpty ||
+          f.alternativeProposalDraft.trim().isEmpty) {
+        _showProposalMessage('제작이 어려운 부분과 대안을 모두 입력해주세요.');
+        return;
       }
       if (!await preview.saveProductionIssue(preview.selectedOrderId)) return;
       if (!mounted) return;
@@ -1752,26 +2151,39 @@ class UiPageState extends State<UiPage> {
     }
     if (id == 'F12' && label == '협의 후 모의 취소') {
       final f = preview.selectedFlow;
-      if (preview.role != '판매자' || !preview.canManageProductionIssue(preview.selectedOrderId) || f.alternativeSentAt == null) {
-        _showProposalMessage('대안 안내 후 협의한 제작 전 주문만 취소할 수 있어요.'); return;
+      if (preview.role != '판매자' ||
+          !preview.canManageProductionIssue(preview.selectedOrderId) ||
+          f.alternativeSentAt == null) {
+        _showProposalMessage('대안 안내 후 협의한 제작 전 주문만 취소할 수 있어요.');
+        return;
       }
       preview.pendingMockCancelOrderId = preview.selectedOrderId;
-      try { await openUiModal(context, 'F13', true); }
-      finally { preview.pendingMockCancelOrderId = null; }
+      try {
+        await openUiModal(context, 'F13', true);
+      } finally {
+        preview.pendingMockCancelOrderId = null;
+      }
       if (!mounted) return;
       if (mounted && f.mockCanceled) go('G07');
       return;
     }
-    if (id == 'F13' && label == '계속 제작 검토') { Navigator.of(context).maybePop(); return; }
+    if (id == 'F13' && label == '계속 제작 검토') {
+      Navigator.of(context).maybePop();
+      return;
+    }
     if (id == 'F13' && label == '모의 취소 확정') {
       final f = preview.selectedFlow;
-      if (preview.role != '판매자' || preview.pendingMockCancelOrderId != preview.selectedOrderId ||
-          !preview.canManageProductionIssue(preview.selectedOrderId) || f.alternativeSentAt == null) {
-        _showProposalMessage('해당 주문의 대안 안내와 취소 협의를 확인해주세요.'); return;
+      if (preview.role != '판매자' ||
+          preview.pendingMockCancelOrderId != preview.selectedOrderId ||
+          !preview.canManageProductionIssue(preview.selectedOrderId) ||
+          f.alternativeSentAt == null) {
+        _showProposalMessage('해당 주문의 대안 안내와 취소 협의를 확인해주세요.');
+        return;
       }
       if (!await preview.cancelMockOrder(preview.selectedOrderId)) return;
       if (!mounted) return;
-      Navigator.of(context).pop(); return;
+      Navigator.of(context).pop();
+      return;
     }
 
     // 배송 버튼은 일반 화면 이동보다 먼저 주문별 상태를 검사합니다.
@@ -1785,7 +2197,7 @@ class UiPageState extends State<UiPage> {
     // 기존 시안 관련 버튼을 처리합니다.
     if (await _actProposal(label)) return;
     if (!mounted) return;
-    
+
     if (label == '수정 요청' || label == '질문하기') {
       feedback(label == '수정 요청' ? '수정부분 문의 하기\n' : '완성품에 대해 질문드려요.\n');
       return;
@@ -1799,9 +2211,8 @@ class UiPageState extends State<UiPage> {
     if (id == 'E02' && label == '이 샘플 선택') {
       final flow = preview.selectedFlow;
       if (flow.pendingSample.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('샘플을 먼저 선택해주세요.')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('샘플을 먼저 선택해주세요.')));
         return;
       }
       preview.update(() {
@@ -1817,36 +2228,63 @@ class UiPageState extends State<UiPage> {
     }
     if (label.contains('샘플 선택') || label == '내장 샘플 선택') {
       await showModalBottomSheet<void>(
-        context: context, isScrollControlled: true, useSafeArea: true,
-        builder: (context) => SafeArea(child: Padding(
-          padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('내장 샘플 선택', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            for (final name in ['그림 샘플 01', '글씨 샘플 02', '몸체 샘플 03', '도장면 샘플 04'])
-              ListTile(leading: ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.asset('assets/samples/acorn.jpg', width: 44, height: 44, fit: BoxFit.cover)), title: Text(name), subtitle: const Text('시연용 샘플 · 동일 도토리 원본'),
-                onTap: () { preview.update(() => preview.sample = name); Navigator.pop(context); }),
-          ]),
-        )),
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (context) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  '내장 샘플 선택',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                for (final name in [
+                  '그림 샘플 01',
+                  '글씨 샘플 02',
+                  '몸체 샘플 03',
+                  '도장면 샘플 04',
+                ])
+                  ListTile(
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: Image.asset(
+                        'assets/samples/acorn.jpg',
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    title: Text(name),
+                    subtitle: const Text('시연용 샘플 · 동일 도토리 원본'),
+                    onTap: () {
+                      preview.update(() => preview.sample = name);
+                      Navigator.pop(context);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
       );
       if (!mounted) return;
       return;
     }
-    
+
     // 상품에 맞는 옵션 선택 화면을 호출합니다.
     if (label == '구매하기') {
-      final target = {
-        'B03': 'B07',
-        'B04': 'B08',
-        'B05': 'B09',
-      }[id];
+      final target = {'B03': 'B07', 'B04': 'B08', 'B05': 'B09'}[id];
 
       if (target == null) return;
 
       final productName = id == 'B03'
           ? '일반 도장'
           : id == 'B05'
-              ? '전체 DIY 맞춤 도장'
-              : '그림 맞춤 도장';
+          ? '전체 DIY 맞춤 도장'
+          : '그림 맞춤 도장';
 
       // 이전 상품의 옵션 선택 정보를 초기화합니다.
       preview.resetProductOptions(productName);
@@ -1869,23 +2307,23 @@ class UiPageState extends State<UiPage> {
       }
       return;
     }
-    
+
     // 주문 정보 및 가입 정보의 필수 입력값을 검사합니다.
     if (['C01', 'C02', 'A03'].contains(id)) {
       final isValid = form.currentState?.validate() ?? false;
 
       if (!isValid) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('입력한 정보를 다시 확인해주세요.'),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('입력한 정보를 다시 확인해주세요.')));
         return;
       }
     }
 
     if (id == 'A03') {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('입력 형식을 확인했어요. 실제 계정은 생성하지 않아요.'))); return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('입력 형식을 확인했어요. 실제 계정은 생성하지 않아요.')),
+      );
+      return;
     }
     if (id == 'E01' && label == '자료 올리기') {
       final flow = preview.selectedFlow;
@@ -1896,9 +2334,8 @@ class UiPageState extends State<UiPage> {
         return;
       }
       if (flow.sample.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('먼저 내장 샘플을 선택해주세요.')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('먼저 내장 샘플을 선택해주세요.')));
         return;
       }
       final registered = await preview.registerSelectedSource();
@@ -1925,25 +2362,24 @@ class UiPageState extends State<UiPage> {
       go(preview.selectedOrderProduct == '전체 DIY 맞춤 도장' ? 'F04' : 'F03');
       return;
     }
-    
+
     if (label == '후보 추가') {
       if (id == 'F03') {
         final flow = preview.selectedFlow;
         preview.update(() => flow.hasCandidateB = true);
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('후보 B는 판매자 시안 작성 화면에서 추가할 수 있어요.'))); return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('후보 B는 판매자 시안 작성 화면에서 추가할 수 있어요.')),
+      );
+      return;
     }
 
     // 상품별 필수 옵션이 선택되었는지 확인합니다.
-    if (['B07', 'B08', 'B09'].contains(id) &&
-        label == '주문 정보 입력') {
+    if (['B07', 'B08', 'B09'].contains(id) && label == '주문 정보 입력') {
       if (!preview.hasRequiredOptions) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('필수 옵션을 모두 선택해주세요.'),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('필수 옵션을 모두 선택해주세요.')));
         return;
       }
     }
@@ -1964,17 +2400,13 @@ class UiPageState extends State<UiPage> {
     if (id == 'C06' && label == '제작 소통방으로') {
       Navigator.of(context).pushNamedAndRemoveUntil(
         preview.product == '일반 도장' ? 'E17' : 'E01',
-        (route) => route.settings.name == 'B01' ||
-            route.isFirst,
+        (route) => route.settings.name == 'B01' || route.isFirst,
       );
       return;
     }
 
     if (id == 'D02' &&
-        [
-          '소통방으로 이동', '소통방 열기',
-          '제작 소통방으로', '제작 소통방 열기',
-        ].contains(label)) {
+        ['소통방으로 이동', '소통방 열기', '제작 소통방으로', '제작 소통방 열기'].contains(label)) {
       openBuyerConversation();
       return;
     }
@@ -1984,13 +2416,22 @@ class UiPageState extends State<UiPage> {
       if (['E07', 'E12', 'E15', 'F10', 'F13'].contains(route)) {
         await openUiModal(context, route, true);
         if (!mounted) return;
-      } else { go(route); }
+      } else {
+        go(route);
+      }
       return;
     }
-    if (label.contains('돌아') || label.contains('다시 살펴') || label.contains('아직 받지')) {
-      Navigator.of(context).maybePop(); return;
+    if (label.contains('돌아') ||
+        label.contains('다시 살펴') ||
+        label.contains('아직 받지')) {
+      Navigator.of(context).maybePop();
+      return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('UI 예시 화면입니다. 전체 UI 메뉴에서 관련 상태를 확인할 수 있어요.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('UI 예시 화면입니다. 전체 UI 메뉴에서 관련 상태를 확인할 수 있어요.'),
+      ),
+    );
   }
 
   // 발송과 수령 확인을 주문별 임시 상태로 처리합니다.
@@ -2002,7 +2443,8 @@ class UiPageState extends State<UiPage> {
         (id == 'E14' && label == '도착 확인') ||
         (id == 'E15' && label == '네, 받았어요');
     if (preview.selectedFlow.mockCanceled && isDeliveryMutation) {
-      _showProposalMessage('모의 취소된 주문은 발송하거나 도착 처리할 수 없어요.'); return true;
+      _showProposalMessage('모의 취소된 주문은 발송하거나 도착 처리할 수 없어요.');
+      return true;
     }
 
     // 판매자만 발송 확인 모달을 열 수 있습니다.
@@ -2095,7 +2537,9 @@ class UiPageState extends State<UiPage> {
         return true;
       }
 
-      if (!await preview.changeDeliveryStatus(orderId, arrival: false)) return true;
+      if (!await preview.changeDeliveryStatus(orderId, arrival: false)) {
+        return true;
+      }
       if (!mounted) return true;
       Navigator.of(context).pop();
       return true;
@@ -2117,7 +2561,9 @@ class UiPageState extends State<UiPage> {
         return true;
       }
 
-      if (!await preview.changeDeliveryStatus(orderId, arrival: true)) return true;
+      if (!await preview.changeDeliveryStatus(orderId, arrival: true)) {
+        return true;
+      }
       if (!mounted) return true;
       Navigator.of(context).pop();
       return true;
@@ -2144,11 +2590,11 @@ class UiPageState extends State<UiPage> {
         (id == 'F07' &&
             (label.contains('샘플 선택') ||
                 ['완성품 등록', '완성품 수정본 등록'].contains(label))) ||
-        (id == 'E11' &&
-            ['완성품 수정 요청', '완성품 확정'].contains(label)) ||
+        (id == 'E11' && ['완성품 수정 요청', '완성품 확정'].contains(label)) ||
         (id == 'E12' && label == '완성품 확정');
     if (flow.mockCanceled && isFinishedProductMutation) {
-      _showProposalMessage('모의 취소된 주문은 제작하거나 완성품을 승인할 수 없어요.'); return true;
+      _showProposalMessage('모의 취소된 주문은 제작하거나 완성품을 승인할 수 없어요.');
+      return true;
     }
 
     // 완성품 제작이 가능한 주문인지 확인합니다.
@@ -2158,34 +2604,19 @@ class UiPageState extends State<UiPage> {
         : flow.proposalApproved;
 
     // 판매자 전용 완성품 관리 화면
-    const sellerFinishedRoutes = [
-      'F06',
-      'F07',
-      'F08',
-    ];
+    const sellerFinishedRoutes = ['F06', 'F07', 'F08'];
 
     // 구매자 전용 완성품 확인 화면
-    const buyerFinishedRoutes = [
-      'E10',
-      'E11',
-      'E12',
-      'E13',
-    ];
+    const buyerFinishedRoutes = ['E10', 'E11', 'E12', 'E13'];
 
     // 역할에 맞지 않는 화면에서는 관련 버튼을 처리하지 않습니다.
-    if (sellerFinishedRoutes.contains(id) &&
-        preview.role != '판매자') {
-      _showProposalMessage(
-        '판매자만 이용할 수 있는 화면입니다.',
-      );
+    if (sellerFinishedRoutes.contains(id) && preview.role != '판매자') {
+      _showProposalMessage('판매자만 이용할 수 있는 화면입니다.');
       return true;
     }
 
-    if (buyerFinishedRoutes.contains(id) &&
-        preview.role != '구매자') {
-      _showProposalMessage(
-        '구매자만 이용할 수 있는 화면입니다.',
-      );
+    if (buyerFinishedRoutes.contains(id) && preview.role != '구매자') {
+      _showProposalMessage('구매자만 이용할 수 있는 화면입니다.');
       return true;
     }
 
@@ -2201,33 +2632,29 @@ class UiPageState extends State<UiPage> {
         return true;
       }
 
-      if (!await preview.startGeneralProduction(preview.selectedOrderId)) return true;
+      if (!await preview.startGeneralProduction(preview.selectedOrderId)) {
+        return true;
+      }
       _showProposalMessage('일반 도장 제작을 시작했어요.');
       return true;
     }
 
     // 판매자의 완성품 등록 및 수정본 작성 화면
     if (id == 'F06' || id == 'F08') {
-      if (label == '완성품 등록' ||
-          label == '완성품 수정본 등록') {
-
+      if (label == '완성품 등록' || label == '완성품 수정본 등록') {
         if (preview.role != '판매자') {
           return true;
         }
 
         // 이미 확정된 완성품은 변경할 수 없습니다.
         if (flow.finishedProductApproved) {
-          _showProposalMessage(
-            '이미 구매자가 확정한 완성품입니다.',
-          );
+          _showProposalMessage('이미 구매자가 확정한 완성품입니다.');
           return true;
         }
 
         // 맞춤 도장은 시안 확정 후 제작할 수 있습니다.
         if (!canProduce) {
-          _showProposalMessage(
-            '시안 확정 후 완성품을 등록할 수 있어요.',
-          );
+          _showProposalMessage('시안 확정 후 완성품을 등록할 수 있어요.');
           return true;
         }
 
@@ -2245,18 +2672,13 @@ class UiPageState extends State<UiPage> {
       if (label.contains('샘플 선택') ||
           label == '완성품 등록' ||
           label == '완성품 수정본 등록') {
-
         if (!canProduce) {
-          _showProposalMessage(
-            '시안 확정 후 완성품을 등록할 수 있어요.',
-          );
+          _showProposalMessage('시안 확정 후 완성품을 등록할 수 있어요.');
           return true;
         }
 
         if (flow.finishedProductApproved) {
-          _showProposalMessage(
-            '이미 확정된 완성품은 수정할 수 없어요.',
-          );
+          _showProposalMessage('이미 확정된 완성품은 수정할 수 없어요.');
           return true;
         }
       }
@@ -2268,14 +2690,10 @@ class UiPageState extends State<UiPage> {
       }
 
       // 완성품 또는 수정본 등록
-      if (label == '완성품 등록' ||
-          label == '완성품 수정본 등록') {
-
+      if (label == '완성품 등록' || label == '완성품 수정본 등록') {
         // 필수 자료 선택 여부 확인
         if (flow.finishedProductSample.trim().isEmpty) {
-          _showProposalMessage(
-            '완성품 샘플을 먼저 선택해주세요.',
-          );
+          _showProposalMessage('완성품 샘플을 먼저 선택해주세요.');
           return true;
         }
 
@@ -2285,20 +2703,17 @@ class UiPageState extends State<UiPage> {
         if (flow.finishedProductUploaded &&
             !flow.finishedProductRevisionRequested &&
             latest?['sample'] == flow.finishedProductSample &&
-            latest?['description'] ==
-                flow.finishedProductDescription.trim()) {
-          _showProposalMessage(
-            '이미 등록된 완성품입니다.',
-          );
+            latest?['description'] == flow.finishedProductDescription.trim()) {
+          _showProposalMessage('이미 등록된 완성품입니다.');
           return true;
         }
 
-        final nextVersion = await preview.registerFinishedProduct(preview.selectedOrderId);
+        final nextVersion = await preview.registerFinishedProduct(
+          preview.selectedOrderId,
+        );
         if (nextVersion == null) return true;
 
-        _showProposalMessage(
-          '완성품 v$nextVersion을 등록했어요.',
-        );
+        _showProposalMessage('완성품 v$nextVersion을 등록했어요.');
 
         go('F08');
         return true;
@@ -2317,9 +2732,7 @@ class UiPageState extends State<UiPage> {
             flow.latestFinishedProduct == null ||
             flow.finishedProductApproved ||
             flow.finishedProductRevisionRequested) {
-          _showProposalMessage(
-            '현재 완성품은 수정 요청할 수 없어요.',
-          );
+          _showProposalMessage('현재 완성품은 수정 요청할 수 없어요.');
           return true;
         }
 
@@ -2333,18 +2746,14 @@ class UiPageState extends State<UiPage> {
             flow.latestFinishedProduct == null ||
             flow.finishedProductRevisionRequested ||
             flow.finishedProductApproved) {
-          _showProposalMessage(
-            '현재 완성품은 확정할 수 없어요.',
-          );
+          _showProposalMessage('현재 완성품은 확정할 수 없어요.');
           return true;
         }
 
         // 확정 모달을 열 당시의 주문 번호와 버전을 기록합니다.
-        preview.pendingFinishedProductOrderId =
-            preview.selectedOrderId;
+        preview.pendingFinishedProductOrderId = preview.selectedOrderId;
 
-        preview.pendingFinishedProductVersion =
-            flow.finishedProductVersion;
+        preview.pendingFinishedProductVersion = flow.finishedProductVersion;
 
         try {
           await openUiModal(context, 'E12', true);
@@ -2360,9 +2769,7 @@ class UiPageState extends State<UiPage> {
 
     // 구매자의 완성품 최종 확정 화면
     if (id == 'E12') {
-      if (label == '취소' ||
-          label == '닫기' ||
-          label == '다시 살펴보기') {
+      if (label == '취소' || label == '닫기' || label == '다시 살펴보기') {
         Navigator.of(context).maybePop();
         return true;
       }
@@ -2381,21 +2788,21 @@ class UiPageState extends State<UiPage> {
             latest['version'] != flow.finishedProductVersion ||
             flow.finishedProductRevisionRequested ||
             flow.finishedProductApproved ||
-            preview.pendingFinishedProductOrderId !=
-                preview.selectedOrderId ||
+            preview.pendingFinishedProductOrderId != preview.selectedOrderId ||
             preview.pendingFinishedProductVersion !=
                 flow.finishedProductVersion) {
-          _showProposalMessage(
-            '현재 등록된 최신 완성품만 확정할 수 있어요.',
-          );
+          _showProposalMessage('현재 등록된 최신 완성품만 확정할 수 있어요.');
           return true;
         }
 
-        if (!await preview.approveFinishedProduct(preview.selectedOrderId, preview.pendingFinishedProductVersion!)) return true;
+        if (!await preview.approveFinishedProduct(
+          preview.selectedOrderId,
+          preview.pendingFinishedProductVersion!,
+        )) {
+          return true;
+        }
 
-        _showProposalMessage(
-          '완성품을 확정했어요. 발송을 기다려주세요.',
-        );
+        _showProposalMessage('완성품을 확정했어요. 발송을 기다려주세요.');
 
         go('E13');
         return true;
@@ -2410,12 +2817,7 @@ class UiPageState extends State<UiPage> {
   Future<void> _pickFinishedProductSample() async {
     final flow = preview.selectedFlow;
 
-    const choices = [
-      '그림 샘플 01',
-      '글씨 샘플 02',
-      '몸체 샘플 03',
-      '도장면 샘플 04',
-    ];
+    const choices = ['그림 샘플 01', '글씨 샘플 02', '몸체 샘플 03', '도장면 샘플 04'];
 
     await showModalBottomSheet<void>(
       context: context,
@@ -2429,10 +2831,7 @@ class UiPageState extends State<UiPage> {
             children: [
               const Text(
                 '완성품 샘플 선택',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
 
               const SizedBox(height: 12),
@@ -2449,9 +2848,7 @@ class UiPageState extends State<UiPage> {
                     ),
                   ),
                   title: Text(name),
-                  subtitle: const Text(
-                    '시연용 완성품 자료',
-                  ),
+                  subtitle: const Text('시연용 완성품 자료'),
                   onTap: () {
                     if (!flow.finishedProductApproved) {
                       preview.update(() {
@@ -2503,10 +2900,7 @@ class UiPageState extends State<UiPage> {
                 return;
               }
 
-              Navigator.pop(
-                dialogContext,
-                requestText.trim(),
-              );
+              Navigator.pop(dialogContext, requestText.trim());
             },
             child: const Text('수정 요청 보내기'),
           ),
@@ -2525,9 +2919,7 @@ class UiPageState extends State<UiPage> {
 
     if (!await preview.requestFinishedProductRevision(orderId, result)) return;
 
-    _showProposalMessage(
-      '완성품 수정 요청을 전달했어요.',
-    );
+    _showProposalMessage('완성품 수정 요청을 전달했어요.');
   }
 
   // 일반 도장 주문 상태를 전용 5단계 진행표 위치로 변환합니다.
@@ -2547,8 +2939,7 @@ class UiPageState extends State<UiPage> {
   Widget build(BuildContext context) {
     final chat = widget.mode == 'chat';
     final nodes = widget.children;
-    final isGeneralStampOrder =
-        preview.selectedOrderProduct == '일반 도장';
+    final isGeneralStampOrder = preview.selectedOrderProduct == '일반 도장';
     const generalStampProgressLabels = <String>[
       '제작 대기',
       '제작 중',
@@ -2556,25 +2947,56 @@ class UiPageState extends State<UiPage> {
       '배송 중',
       '도착',
     ];
-    final pageChildren = chat ? nodes.where((w) => w is! UiProgress).toList() : nodes;
+    final pageChildren = chat
+        ? nodes.where((w) => w is! UiProgress).toList()
+        : nodes;
     final rest = ['D01', 'F01'].contains(widget.id)
         ? _includeAllPreviewOrders(pageChildren)
         : pageChildren;
     // 시안 관련 화면
-    const proposalRoutes = ['E05', 'E06', 'E07', 'E08','E09', 'F03', 'F04', 'F05',];
+    const proposalRoutes = [
+      'E05',
+      'E06',
+      'E07',
+      'E08',
+      'E09',
+      'F03',
+      'F04',
+      'F05',
+    ];
 
     // 제작 및 완성품 관련 화면
-    const finishedProductRoutes = ['E10', 'E11', 'E12', 'E13','E17', 'F06', 'F07', 'F08',];
+    const finishedProductRoutes = [
+      'E10',
+      'E11',
+      'E12',
+      'E13',
+      'E17',
+      'F06',
+      'F07',
+      'F08',
+    ];
     const deliveryRoutes = ['F09', 'F10', 'F11', 'E14', 'E15', 'E16'];
 
     // 관련 화면은 선택된 주문이 일반 도장일 때 동일한 진행표를 사용합니다.
     const generalProgressRoutes = [
-      'E10', 'E11', 'E12', 'E13', 'E17',
-      'F06', 'F07', 'F08',
-      'F09', 'F10', 'F11', 'E14', 'E15', 'E16',
+      'E10',
+      'E11',
+      'E12',
+      'E13',
+      'E17',
+      'F06',
+      'F07',
+      'F08',
+      'F09',
+      'F10',
+      'F11',
+      'E14',
+      'E15',
+      'E16',
     ];
-    final showGeneralProgress = isGeneralStampOrder &&
-        generalProgressRoutes.contains(widget.id);
+    final showGeneralProgress =
+        isGeneralStampOrder && generalProgressRoutes.contains(widget.id);
     final progress = showGeneralProgress
         ? <UiProgress>[
             UiProgress(
@@ -2590,132 +3012,201 @@ class UiPageState extends State<UiPage> {
 
     // 기존 시안 관련 예시 카드 및 버튼을 제외합니다.
     final proposalBaseContent = proposalRoutes.contains(widget.id)
-            ? rest.where((child) =>
-                child is! UiCard &&
-                child is! UiButton).toList()
-            : rest;
+        ? rest.where((child) => child is! UiCard && child is! UiButton).toList()
+        : rest;
 
     // 완성품 화면에서는 고정된 예시 정보를 제외합니다.
     // 기존 제작 진행 표시 및 기본 레이아웃은 유지합니다.
     final isFileBoxRoute = widget.id == 'D03' || widget.id == 'D04';
     final displayContent = isFileBoxRoute
         ? widget.id == 'D03'
-            ? _buildFileBoxPanel()
-            : _buildFileDetailPanel()
+              ? _buildFileBoxPanel()
+              : _buildFileDetailPanel()
         : widget.id == 'G07' || showGeneralProgress
         ? <Widget>[]
         : isFinishedProductPage || isDeliveryPage
-        ? proposalBaseContent
-            .whereType<UiProgress>()
-            .toList()
+        ? proposalBaseContent.whereType<UiProgress>().toList()
         : proposalBaseContent;
-    final body = Form(key: form, child: LayoutBuilder(builder: (context, constraints) {
-      final wide = constraints.maxWidth >= 1000;
-      final inner = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (chat && progress.isNotEmpty) ...[
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Row(children: [
-            const Expanded(child: Text('제작 진행', style: TextStyle(fontWeight: FontWeight.bold))),
-            TextButton(onPressed: () => setState(() => collapsed = !collapsed), child: Text(collapsed ? '펼치기' : '접기')),
-          ])),
-          if (!collapsed) ...progress,
-        ],
-        Expanded(child: ListView(
-          controller: scroll,
-          padding: const EdgeInsets.all(20),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          children: [
-            if (widget.mode == 'desktop' && !wide) const UiNote('좁은 화면에서는 세로 배치로 전환해요.'),
-            if (showGeneralProgress && !chat) ...progress,
-            if (widget.id == 'E01' && preview.selectedFlow.sample.isNotEmpty)
-              UiNote('선택한 자료: ${preview.selectedFlow.sample} · 등록 전'),
-            if (widget.id == 'E01' && preview.selectedFlow.registered)
-              const UiNote('이 주문은 이미 자료가 등록되어 있어요.'),
-            // 기존 시안 작성 화면의 샘플 정보
-            if (preview.sample.isNotEmpty &&
-                ['F03', 'F04'].contains(widget.id))
-              UiNote(
-                '선택한 자료: ${preview.sample} · 아직 등록되지 않았어요.',
+    final body = Form(
+      key: form,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 1000;
+          final inner = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (chat && progress.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          '제작 진행',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() => collapsed = !collapsed),
+                        child: Text(collapsed ? '펼치기' : '접기'),
+                      ),
+                    ],
+                  ),
+                ),
+                if (!collapsed) ...progress,
+              ],
+              Expanded(
+                child: ListView(
+                  controller: scroll,
+                  padding: const EdgeInsets.all(20),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  children: [
+                    if (widget.mode == 'desktop' && !wide)
+                      const UiNote('좁은 화면에서는 세로 배치로 전환해요.'),
+                    if (showGeneralProgress && !chat) ...progress,
+                    if (widget.id == 'E01' &&
+                        preview.selectedFlow.sample.isNotEmpty)
+                      UiNote('선택한 자료: ${preview.selectedFlow.sample} · 등록 전'),
+                    if (widget.id == 'E01' && preview.selectedFlow.registered)
+                      const UiNote('이 주문은 이미 자료가 등록되어 있어요.'),
+                    // 기존 시안 작성 화면의 샘플 정보
+                    if (preview.sample.isNotEmpty &&
+                        ['F03', 'F04'].contains(widget.id))
+                      UiNote('선택한 자료: ${preview.sample} · 아직 등록되지 않았어요.'),
+
+                    // 주문별 시안, 완성품, 배송 화면을 동적으로 구성합니다.
+                    if (isDeliveryPage)
+                      ..._buildDeliveryPanel()
+                    else if (isFinishedProductPage)
+                      ..._buildFinishedProductPanel()
+                    else
+                      ..._buildProposalPanel(),
+
+                    if (widget.id == 'G07')
+                      UiCard('모의 취소 주문', [
+                        UiBadge(preview.selectedOrderStatus),
+                        UiRow('주문번호', preview.selectedOrderId),
+                        UiRow('상품', preview.selectedOrderProduct),
+                        UiRow('모의 결제 기록', won(preview.selectedOrderTotal)),
+                        if (preview.selectedFlow.mockCanceledAt != null)
+                          UiRow(
+                            '취소 시각',
+                            _formatPreviewTime(
+                              preview.selectedFlow.mockCanceledAt!,
+                            ),
+                          ),
+                        const UiButton('제작·발송할 수 없어요', disabled: true),
+                        const UiNote('실제 결제 취소나 환불은 발생하지 않아요.'),
+                      ]),
+                    if (widget.id == 'G07') ...[
+                      UiButton(
+                        '기존 소통방 보기',
+                        secondary: true,
+                        onPressed: () => go(preview.canceledConversationRoute),
+                      ),
+                      UiButton(
+                        '파일함 열기',
+                        secondary: true,
+                        onPressed: () => go('D03'),
+                      ),
+                    ],
+                    if (preview.role == '구매자' &&
+                        preview.selectedFlow.alternativeSentAt != null &&
+                        [
+                          'E01',
+                          'E03',
+                          'E04',
+                          'E05',
+                          'E06',
+                          'E10',
+                          'E11',
+                          'E12',
+                          'E13',
+                          'E14',
+                          'E15',
+                          'E16',
+                          'E17',
+                        ].contains(widget.id))
+                      UiCard('판매자의 제작 불가 안내', [
+                        UiRow(
+                          '제작이 어려운 부분',
+                          preview.selectedFlow.productionBlockReason,
+                        ),
+                        UiRow(
+                          '제안 대안',
+                          preview.selectedFlow.alternativeProposal,
+                        ),
+                        if (preview.selectedFlow.alternativeSentAt != null)
+                          UiRow(
+                            '안내 시각',
+                            _formatPreviewTime(
+                              preview.selectedFlow.alternativeSentAt!,
+                            ),
+                          ),
+                        const UiNote('대안을 확인하고 판매자와 협의해주세요.'),
+                      ]),
+                    if ([
+                      'E01',
+                      'E17',
+                      'F02',
+                      'F06',
+                      'F12',
+                      'G07',
+                    ].contains(widget.id))
+                      for (final record
+                          in preview.selectedFlow.productionRecords)
+                        UiCard(record.title, [
+                          UiText(record.details, level: 0),
+                          UiRow('기록 시각', _formatPreviewTime(record.createdAt)),
+                        ]),
+
+                    // 기존 화면 구성 표시
+                    ...displayContent,
+                    if (chat)
+                      for (final m in preview.messagesForOrder(
+                        preview.selectedOrderId,
+                      ))
+                        UiBubble(
+                          m.content,
+                          mine: preview.isCurrentUserMessage(m),
+                        ),
+                  ],
+                ),
               ),
 
-            // 주문별 시안, 완성품, 배송 화면을 동적으로 구성합니다.
-            if (isDeliveryPage)
-              ..._buildDeliveryPanel()
-            else if (isFinishedProductPage)
-              ..._buildFinishedProductPanel()
-            else
-              ..._buildProposalPanel(),
+              // 별도의 주문별 UI가 구성된 화면에서는
+              // 기존 하단 버튼을 중복 표시하지 않습니다.
+              if (widget.action.isNotEmpty &&
+                  !proposalRoutes.contains(widget.id) &&
+                  !isFinishedProductPage &&
+                  !isDeliveryPage)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+                  child: UiButton(
+                    widget.action,
+                    disabled:
+                        widget.id == 'B11' ||
+                        (['B07', 'B08', 'B09'].contains(widget.id) &&
+                            !preview.hasRequiredOptions),
+                  ),
+                ),
 
-            if (widget.id == 'G07')
-              UiCard('모의 취소 주문', [
-                UiBadge(preview.selectedOrderStatus),
-                UiRow('주문번호', preview.selectedOrderId),
-                UiRow('상품', preview.selectedOrderProduct),
-                UiRow('모의 결제 기록', won(preview.selectedOrderTotal)),
-                if (preview.selectedFlow.mockCanceledAt != null)
-                  UiRow('취소 시각', _formatPreviewTime(preview.selectedFlow.mockCanceledAt!)),
-                const UiButton('제작·발송할 수 없어요', disabled: true),
-                const UiNote('실제 결제 취소나 환불은 발생하지 않아요.'),
-              ]),
-            if (widget.id == 'G07') ...[
-              UiButton(
-                '기존 소통방 보기',
-                secondary: true,
-                onPressed: () => go(preview.canceledConversationRoute),
-              ),
-              UiButton(
-                '파일함 열기',
-                secondary: true,
-                onPressed: () => go('D03'),
-              ),
+              if (chat) _composer(),
             ],
-            if (preview.role == '구매자' &&
-                preview.selectedFlow.alternativeSentAt != null &&
-                ['E01','E03','E04','E05','E06','E10','E11','E12','E13','E14','E15','E16','E17'].contains(widget.id))
-              UiCard('판매자의 제작 불가 안내', [
-                UiRow('제작이 어려운 부분', preview.selectedFlow.productionBlockReason),
-                UiRow('제안 대안', preview.selectedFlow.alternativeProposal),
-                if (preview.selectedFlow.alternativeSentAt != null)
-                  UiRow('안내 시각', _formatPreviewTime(preview.selectedFlow.alternativeSentAt!)),
-                const UiNote('대안을 확인하고 판매자와 협의해주세요.'),
-              ]),
-            if (['E01','E17','F02','F06','F12','G07'].contains(widget.id))
-              for (final record in preview.selectedFlow.productionRecords)
-                UiCard(record.title, [
-                  UiText(record.details, level: 0),
-                  UiRow('기록 시각', _formatPreviewTime(record.createdAt)),
-                ]),
-
-            // 기존 화면 구성 표시
-            ...displayContent,
-            if (chat)
-              for (final m in preview.messagesForOrder(preview.selectedOrderId))
-                UiBubble(m.content, mine: preview.isCurrentUserMessage(m)),
-          ],
-        )),
-        
-        // 별도의 주문별 UI가 구성된 화면에서는
-        // 기존 하단 버튼을 중복 표시하지 않습니다.
-        if (widget.action.isNotEmpty &&
-            !proposalRoutes.contains(widget.id) &&
-            !isFinishedProductPage &&
-            !isDeliveryPage)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-            child: UiButton(
-              widget.action,
-              disabled: widget.id == 'B11' ||
-                  (['B07', 'B08', 'B09'].contains(widget.id) &&
-                      !preview.hasRequiredOptions),
+          );
+          return Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: wide && widget.mode == 'desktop' ? 1300 : 680,
+              ),
+              child: inner,
             ),
-          ),
+          );
+        },
+      ),
+    );
 
-        if (chat) _composer(),
-      ]);
-      return Center(child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: wide && widget.mode == 'desktop' ? 1300 : 680), child: inner,
-      ));
-    }));
-    
     return PopScope(
       // 결제 처리 중에는 이전 화면으로 이동하지 못하도록 합니다.
       canPop: widget.id != 'C04',
@@ -2725,7 +3216,13 @@ class UiPageState extends State<UiPage> {
         child: Scaffold(
           backgroundColor: ivory,
           appBar: AppBar(
-            title: Text(chat ? '도토리 공방' : widget.id == 'D02' ? '${preview.selectedOrderProduct} 주문 상세' : widget.title),
+            title: Text(
+              chat
+                  ? '도토리 공방'
+                  : widget.id == 'D02'
+                  ? '${preview.selectedOrderProduct} 주문 상세'
+                  : widget.title,
+            ),
 
             // 결제 처리 중에는 뒤로 가기 버튼을 표시하지 않습니다.
             automaticallyImplyLeading: widget.id != 'C04',
@@ -2737,12 +3234,11 @@ class UiPageState extends State<UiPage> {
                   child: const Text('파일함'),
                 ),
 
-              if (widget.id != 'C04')
+              if (widget.id != 'C04' && uiCatalogEnabled)
                 IconButton(
                   tooltip: '전체 UI 69개',
                   icon: const Icon(Icons.dashboard_outlined),
-                  onPressed: () =>
-                      Navigator.of(context).pushNamed('/catalog'),
+                  onPressed: () => Navigator.of(context).pushNamed('/catalog'),
                 ),
             ],
           ),
@@ -2854,11 +3350,12 @@ class UiPageState extends State<UiPage> {
         ]),
       ];
     }
-    final versions = preview
-        .filesForOrder(file.orderId)
-        .where((item) => item.family == file.family)
-        .toList()
-      ..sort((a, b) => a.version.compareTo(b.version));
+    final versions =
+        preview
+            .filesForOrder(file.orderId)
+            .where((item) => item.family == file.family)
+            .toList()
+          ..sort((a, b) => a.version.compareTo(b.version));
     return [
       UiCard('${file.title} · ${file.orderId}', [
         UiBadge(file.category),
@@ -2883,7 +3380,8 @@ class UiPageState extends State<UiPage> {
               '버전 열기 · ${version.id}',
               secondary: true,
               disabled: version.id == file.id,
-              onPressed: () => preview.update(() => preview.selectFile(version)),
+              onPressed: () =>
+                  preview.update(() => preview.selectFile(version)),
             ),
         ]),
     ];
@@ -2903,8 +3401,7 @@ class UiPageState extends State<UiPage> {
             (label.contains('선택') ||
                 label.contains('확정') ||
                 label.contains('수정 요청'))) ||
-        (id == 'E07' &&
-            (label.contains('확정') || label.contains('승인'))) ||
+        (id == 'E07' && (label.contains('확정') || label.contains('승인'))) ||
         (id == 'E08' &&
             (label.contains('요청 보내기') || label.contains('수정 요청 전송')));
     if (flow.mockCanceled && isProposalMutation) {
@@ -2913,10 +3410,15 @@ class UiPageState extends State<UiPage> {
     }
 
     if (isSellerDraft && (label.contains('샘플 선택') || label == '내장 샘플 선택')) {
-      final target = label.contains('몸체') ? 'body' :
-          label.contains('도장면') ? 'stamp' :
-          label.contains('후보 B') ? 'B' :
-          label.contains('후보 A') ? 'A' : editingCandidate;
+      final target = label.contains('몸체')
+          ? 'body'
+          : label.contains('도장면')
+          ? 'stamp'
+          : label.contains('후보 B')
+          ? 'B'
+          : label.contains('후보 A')
+          ? 'A'
+          : editingCandidate;
       await _pickProposalSample(target);
       return true;
     }
@@ -2931,7 +3433,8 @@ class UiPageState extends State<UiPage> {
       setState(() => editingCandidate = 'B');
       return true;
     }
-    if (isSellerDraft && (label == '시안 등록' || label == '시안 등록하기' || label == '구매자에게 시안 전달')) {
+    if (isSellerDraft &&
+        (label == '시안 등록' || label == '시안 등록하기' || label == '구매자에게 시안 전달')) {
       final missing = <String>[];
       if (id == 'F04') {
         if (flow.bodySample.trim().isEmpty) missing.add('DIY 몸체 샘플');
@@ -2961,9 +3464,11 @@ class UiPageState extends State<UiPage> {
         _showProposalMessage('시안 등록을 완료하지 못했어요. 주문 상태를 확인해주세요.');
         return true;
       }
-      _showProposalMessage(previousApproval
-          ? '수정 시안 v$nextVersion을 등록했어요. 새 시안을 다시 확인해주세요.'
-          : '시안 v$nextVersion을 등록했어요.');
+      _showProposalMessage(
+        previousApproval
+            ? '수정 시안 v$nextVersion을 등록했어요. 새 시안을 다시 확인해주세요.'
+            : '시안 v$nextVersion을 등록했어요.',
+      );
       go('F05');
       return true;
     }
@@ -3000,8 +3505,15 @@ class UiPageState extends State<UiPage> {
         go('E07');
         return true;
       }
-      if (label.contains('수정 요청')) { go('E08'); return true; }
-      if (label.contains('이전 시안')) { historyIndex = 0; go('E09'); return true; }
+      if (label.contains('수정 요청')) {
+        go('E08');
+        return true;
+      }
+      if (label.contains('이전 시안')) {
+        historyIndex = 0;
+        go('E09');
+        return true;
+      }
     }
     if (id == 'E07') {
       if (['취소', '닫기', '돌아가기', '아직 확정하지 않기'].contains(label)) {
@@ -3009,7 +3521,9 @@ class UiPageState extends State<UiPage> {
         return true;
       }
       if (label.contains('확정') || label.contains('승인')) {
-        if (!flow.proposalRegistered || flow.revisionRequested || flow.proposalVersion == 0) {
+        if (!flow.proposalRegistered ||
+            flow.revisionRequested ||
+            flow.proposalVersion == 0) {
           _showProposalMessage('현재 등록된 시안만 확정할 수 있어요.');
           Navigator.of(context).maybePop();
           return true;
@@ -3025,7 +3539,8 @@ class UiPageState extends State<UiPage> {
         return true;
       }
     }
-    if (id == 'E08' && (label.contains('요청 보내기') || label.contains('수정 요청 전송'))) {
+    if (id == 'E08' &&
+        (label.contains('요청 보내기') || label.contains('수정 요청 전송'))) {
       final text = revisionNote.text.trim();
       if (text.isEmpty) {
         _showProposalMessage('수정 요청 내용을 입력해주세요.');
@@ -3047,12 +3562,21 @@ class UiPageState extends State<UiPage> {
     }
     if (id == 'E09') {
       if (label.contains('다음 버전')) {
-        setState(() => historyIndex = (historyIndex + 1).clamp(0, _previousProposalSnapshots(flow).length - 1).toInt());
+        setState(
+          () => historyIndex = (historyIndex + 1)
+              .clamp(0, _previousProposalSnapshots(flow).length - 1)
+              .toInt(),
+        );
         return true;
       }
-      if (label.contains('최신 시안') || label.contains('돌아가기')) { go(preview.selectedOrderProduct == '전체 DIY 맞춤 도장' ? 'E06' : 'E05'); return true; }
+      if (label.contains('최신 시안') || label.contains('돌아가기')) {
+        go(preview.selectedOrderProduct == '전체 DIY 맞춤 도장' ? 'E06' : 'E05');
+        return true;
+      }
       // E09 history is intentionally read-only.
-      if (label.contains('선택') || label.contains('확정') || label.contains('수정')) {
+      if (label.contains('선택') ||
+          label.contains('확정') ||
+          label.contains('수정')) {
         _showProposalMessage('이전 버전은 읽기 전용이에요. 최신 시안 화면으로 돌아가주세요.');
         return true;
       }
@@ -3063,32 +3587,60 @@ class UiPageState extends State<UiPage> {
   Future<void> _pickProposalSample(String target) async {
     final choices = ['그림 샘플 01', '글씨 샘플 02', '몸체 샘플 03', '도장면 샘플 04'];
     await showModalBottomSheet<void>(
-      context: context, isScrollControlled: true, useSafeArea: true,
-      builder: (sheetContext) => SafeArea(child: Padding(
-        padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(target == 'body' ? 'DIY 몸체 샘플 선택' : target == 'stamp' ? '도장면 샘플 선택' : '후보 $target 샘플 선택', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 12),
-          for (final name in choices) ListTile(
-            leading: ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.asset('assets/samples/acorn.jpg', width: 44, height: 44, fit: BoxFit.cover)),
-            title: Text(name), subtitle: const Text('시연용 샘플 · 주문별 시안 자료'),
-            onTap: () {
-              final flow = preview.selectedFlow;
-              preview.update(() {
-                if (target == 'body') {
-                  flow.bodySample = name;
-                } else if (target == 'stamp') {
-                  flow.stampSample = name;
-                } else if (target == 'B') {
-                  flow.candidateBSample = name;
-                } else {
-                  flow.candidateASample = name;
-                }
-              });
-              Navigator.pop(sheetContext);
-            },
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                target == 'body'
+                    ? 'DIY 몸체 샘플 선택'
+                    : target == 'stamp'
+                    ? '도장면 샘플 선택'
+                    : '후보 $target 샘플 선택',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              for (final name in choices)
+                ListTile(
+                  leading: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: Image.asset(
+                      'assets/samples/acorn.jpg',
+                      width: 44,
+                      height: 44,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  title: Text(name),
+                  subtitle: const Text('시연용 샘플 · 주문별 시안 자료'),
+                  onTap: () {
+                    final flow = preview.selectedFlow;
+                    preview.update(() {
+                      if (target == 'body') {
+                        flow.bodySample = name;
+                      } else if (target == 'stamp') {
+                        flow.stampSample = name;
+                      } else if (target == 'B') {
+                        flow.candidateBSample = name;
+                      } else {
+                        flow.candidateASample = name;
+                      }
+                    });
+                    Navigator.pop(sheetContext);
+                  },
+                ),
+            ],
           ),
-        ]),
-      )),
+        ),
+      ),
     );
   }
 
@@ -3097,7 +3649,12 @@ class UiPageState extends State<UiPage> {
   }
 
   List<Map<String, Object>> _previousProposalSnapshots(PreviewOrderFlow flow) =>
-      flow.proposalHistory.where((snapshot) => (snapshot['version'] as int? ?? 0) < flow.proposalVersion).toList();
+      flow.proposalHistory
+          .where(
+            (snapshot) =>
+                (snapshot['version'] as int? ?? 0) < flow.proposalVersion,
+          )
+          .toList();
 
   List<Widget> _buildProposalPanel() {
     final id = widget.id;
@@ -3107,19 +3664,48 @@ class UiPageState extends State<UiPage> {
     final children = <Widget>[];
     Widget sampleLine(String title, String value) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(children: [Expanded(child: Text(title)), Flexible(child: Text(value.isEmpty ? '미선택' : value, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w600))) ]),
+      child: Row(
+        children: [
+          Expanded(child: Text(title)),
+          Flexible(
+            child: Text(
+              value.isEmpty ? '미선택' : value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
     );
-    Widget action(String label, {bool secondary = false, bool disabled = false}) => Padding(
+    Widget action(
+      String label, {
+      bool secondary = false,
+      bool disabled = false,
+    }) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: SizedBox(width: double.infinity, child: secondary
-          ? OutlinedButton(onPressed: disabled ? null : () => act(label), child: Text(label))
-          : FilledButton(onPressed: disabled ? null : () => act(label), child: Text(label))),
+      child: SizedBox(
+        width: double.infinity,
+        child: secondary
+            ? OutlinedButton(
+                onPressed: disabled ? null : () => act(label),
+                child: Text(label),
+              )
+            : FilledButton(
+                onPressed: disabled ? null : () => act(label),
+                child: Text(label),
+              ),
+      ),
     );
     if (id == 'F03' || id == 'F04') {
       children.addAll([
         UiCard('주문별 시안 작성 · ${preview.selectedOrderId}', [
-          UiBadge(flow.revisionRequested ? '수정 요청 반영 중' : '시안 v${flow.proposalVersion + 1} 작성 중'),
-          if (flow.revisionNote.isNotEmpty) UiNote('구매자 요청: ${flow.revisionNote}'),
+          UiBadge(
+            flow.revisionRequested
+                ? '수정 요청 반영 중'
+                : '시안 v${flow.proposalVersion + 1} 작성 중',
+          ),
+          if (flow.revisionNote.isNotEmpty)
+            UiNote('구매자 요청: ${flow.revisionNote}'),
           if (id == 'F03') ...[
             sampleLine('후보 A', flow.candidateASample),
             action('후보 A 샘플 선택', secondary: true),
@@ -3144,98 +3730,164 @@ class UiPageState extends State<UiPage> {
         ]),
       ]);
     } else if (id == 'F05') {
-      children.add(UiCard('시안 확인 대기 · ${preview.selectedOrderId}', [
-        const UiBadge('구매자의 확인을 기다리고 있어요.'),
-        UiRow('등록 버전', registered ? 'v${flow.proposalVersion}' : '등록 대기'),
-        if (flow.proposalRegisteredAt != null) UiRow('등록 시각', _formatPreviewTime(flow.proposalRegisteredAt!)),
-        action('수정 시안 새로 올리기', secondary: true),
-      ]));
+      children.add(
+        UiCard('시안 확인 대기 · ${preview.selectedOrderId}', [
+          const UiBadge('구매자의 확인을 기다리고 있어요.'),
+          UiRow('등록 버전', registered ? 'v${flow.proposalVersion}' : '등록 대기'),
+          if (flow.proposalRegisteredAt != null)
+            UiRow('등록 시각', _formatPreviewTime(flow.proposalRegisteredAt!)),
+          action('수정 시안 새로 올리기', secondary: true),
+        ]),
+      );
     } else if (id == 'E05' || id == 'E06') {
-      children.add(UiCard('주문별 시안 선택 · ${preview.selectedOrderId}', [
-        if (!registered) const UiNote('새로 등록된 시안이 없습니다. 판매자가 시안을 등록할 때까지 기다려주세요.'),
-        if (registered) ...[
-          UiBadge('시안 v${flow.proposalVersion}'),
-          if (id == 'E05') ...[
-            sampleLine('후보 A', latest['candidateASample'] as String? ?? ''),
-            action('후보 A 선택${flow.selectedCandidate == 'A' ? ' · 선택됨' : ''}', secondary: true),
-            if (latest['hasCandidateB'] == true) ...[
-              sampleLine('후보 B', latest['candidateBSample'] as String? ?? ''),
-              action('후보 B 선택${flow.selectedCandidate == 'B' ? ' · 선택됨' : ''}', secondary: true),
+      children.add(
+        UiCard('주문별 시안 선택 · ${preview.selectedOrderId}', [
+          if (!registered)
+            const UiNote('새로 등록된 시안이 없습니다. 판매자가 시안을 등록할 때까지 기다려주세요.'),
+          if (registered) ...[
+            UiBadge('시안 v${flow.proposalVersion}'),
+            if (id == 'E05') ...[
+              sampleLine('후보 A', latest['candidateASample'] as String? ?? ''),
+              action(
+                '후보 A 선택${flow.selectedCandidate == 'A' ? ' · 선택됨' : ''}',
+                secondary: true,
+              ),
+              if (latest['hasCandidateB'] == true) ...[
+                sampleLine('후보 B', latest['candidateBSample'] as String? ?? ''),
+                action(
+                  '후보 B 선택${flow.selectedCandidate == 'B' ? ' · 선택됨' : ''}',
+                  secondary: true,
+                ),
+              ],
+            ] else ...[
+              sampleLine('DIY 몸체', latest['bodySample'] as String? ?? ''),
+              sampleLine('도장면', latest['stampSample'] as String? ?? ''),
             ],
-          ] else ...[
+            if ((latest['description'] as String? ?? '').isNotEmpty)
+              UiNote(latest['description'] as String),
+            action(
+              id == 'E06' ? '이 세트로 확정' : '이 시안으로 확정',
+              disabled: !registered || flow.revisionRequested,
+            ),
+            action('수정 요청', secondary: true),
+            if (flow.proposalHistory.any(
+              (item) => (item['version'] as int? ?? 0) < flow.proposalVersion,
+            ))
+              action('이전 시안 보기', secondary: true),
+          ],
+        ]),
+      );
+    } else if (id == 'E07') {
+      children.add(
+        UiCard('시안 확정 확인 · ${preview.selectedOrderId}', [
+          UiNote(
+            !registered
+                ? '확정할 수 있는 최신 시안이 없습니다.'
+                : preview.selectedOrderProduct == '전체 DIY 맞춤 도장'
+                ? '몸체와 도장면 세트 · 시안 v${flow.proposalVersion}을 확정할까요?'
+                : '선택한 후보 ${flow.selectedCandidate} · 시안 v${flow.proposalVersion}을 확정할까요?',
+          ),
+          if (registered && preview.selectedOrderProduct == '전체 DIY 맞춤 도장') ...[
             sampleLine('DIY 몸체', latest['bodySample'] as String? ?? ''),
             sampleLine('도장면', latest['stampSample'] as String? ?? ''),
           ],
-          if ((latest['description'] as String? ?? '').isNotEmpty) UiNote(latest['description'] as String),
-          action(id == 'E06' ? '이 세트로 확정' : '이 시안으로 확정', disabled: !registered || flow.revisionRequested),
-          action('수정 요청', secondary: true),
-          if (flow.proposalHistory.any((item) => (item['version'] as int? ?? 0) < flow.proposalVersion)) action('이전 시안 보기', secondary: true),
-        ],
-      ]));
-    } else if (id == 'E07') {
-      children.add(UiCard('시안 확정 확인 · ${preview.selectedOrderId}', [
-        UiNote(!registered
-            ? '확정할 수 있는 최신 시안이 없습니다.'
-            : preview.selectedOrderProduct == '전체 DIY 맞춤 도장'
-                ? '몸체와 도장면 세트 · 시안 v${flow.proposalVersion}을 확정할까요?'
-                : '선택한 후보 ${flow.selectedCandidate} · 시안 v${flow.proposalVersion}을 확정할까요?'),
-        if (registered && preview.selectedOrderProduct == '전체 DIY 맞춤 도장') ...[
-          sampleLine('DIY 몸체', latest['bodySample'] as String? ?? ''),
-          sampleLine('도장면', latest['stampSample'] as String? ?? ''),
-        ],
-        if (flow.revisionRequested) const UiNote('수정 요청이 접수되어 기존 시안은 확정할 수 없습니다.'),
-        action('확정하기', disabled: !registered || flow.revisionRequested),
-        action('취소', secondary: true),
-      ]));
+          if (flow.revisionRequested)
+            const UiNote('수정 요청이 접수되어 기존 시안은 확정할 수 없습니다.'),
+          action('확정하기', disabled: !registered || flow.revisionRequested),
+          action('취소', secondary: true),
+        ]),
+      );
     } else if (id == 'E08') {
-      children.add(UiCard('시안 수정 요청 · ${preview.selectedOrderId}', [
-        if (flow.revisionNote.isNotEmpty) UiNote('이전 요청: ${flow.revisionNote}'),
-        TextField(controller: revisionNote, minLines: 3, maxLines: 6, decoration: const InputDecoration(labelText: '수정 요청 내용', hintText: '수정이 필요한 부분을 적어주세요.')),
-        action('수정 요청 보내기'),
-        action('취소', secondary: true),
-      ]));
+      children.add(
+        UiCard('시안 수정 요청 · ${preview.selectedOrderId}', [
+          if (flow.revisionNote.isNotEmpty)
+            UiNote('이전 요청: ${flow.revisionNote}'),
+          TextField(
+            controller: revisionNote,
+            minLines: 3,
+            maxLines: 6,
+            decoration: const InputDecoration(
+              labelText: '수정 요청 내용',
+              hintText: '수정이 필요한 부분을 적어주세요.',
+            ),
+          ),
+          action('수정 요청 보내기'),
+          action('취소', secondary: true),
+        ]),
+      );
     } else if (id == 'E09') {
       final snapshots = _previousProposalSnapshots(flow);
       if (snapshots.isEmpty) {
-        children.add(UiCard('이전 시안', [
-          const UiNote('열람할 이전 버전이 없습니다.'),
-          action('최신 시안으로 돌아가기'),
-        ]));
+        children.add(
+          UiCard('이전 시안', [
+            const UiNote('열람할 이전 버전이 없습니다.'),
+            action('최신 시안으로 돌아가기'),
+          ]),
+        );
       } else {
         historyIndex = historyIndex.clamp(0, snapshots.length - 1).toInt();
         final snapshot = snapshots[historyIndex];
-        children.add(UiCard('이전 시안 · ${preview.selectedOrderId}', [
-          const UiBadge('읽기 전용'),
-          UiRow('버전', 'v${snapshot['version']}'),
-          if (preview.selectedOrderProduct != '전체 DIY 맞춤 도장') ...[
-            sampleLine('후보 A', snapshot['candidateASample'] as String? ?? ''),
-            if (snapshot['hasCandidateB'] == true) sampleLine('후보 B', snapshot['candidateBSample'] as String? ?? ''),
-          ] else ...[
-            sampleLine('DIY 몸체', snapshot['bodySample'] as String? ?? ''),
-            sampleLine('도장면', snapshot['stampSample'] as String? ?? ''),
-          ],
-          if ((snapshot['description'] as String? ?? '').isNotEmpty) UiNote(snapshot['description'] as String),
-          if ((snapshot['revisionNote'] as String? ?? '').isNotEmpty)
-            UiNote('구매자 수정 요청 (${_formatPreviewTime(snapshot['revisionRequestedAt'] as DateTime)}): ${snapshot['revisionNote']}'),
-          Text('버전 ${historyIndex + 1} / ${snapshots.length}', textAlign: TextAlign.center),
-          action('다음 버전 보기', secondary: true, disabled: historyIndex >= snapshots.length - 1),
-          action('최신 시안으로 돌아가기'),
-        ]));
+        children.add(
+          UiCard('이전 시안 · ${preview.selectedOrderId}', [
+            const UiBadge('읽기 전용'),
+            UiRow('버전', 'v${snapshot['version']}'),
+            if (preview.selectedOrderProduct != '전체 DIY 맞춤 도장') ...[
+              sampleLine('후보 A', snapshot['candidateASample'] as String? ?? ''),
+              if (snapshot['hasCandidateB'] == true)
+                sampleLine(
+                  '후보 B',
+                  snapshot['candidateBSample'] as String? ?? '',
+                ),
+            ] else ...[
+              sampleLine('DIY 몸체', snapshot['bodySample'] as String? ?? ''),
+              sampleLine('도장면', snapshot['stampSample'] as String? ?? ''),
+            ],
+            if ((snapshot['description'] as String? ?? '').isNotEmpty)
+              UiNote(snapshot['description'] as String),
+            if ((snapshot['revisionNote'] as String? ?? '').isNotEmpty)
+              UiNote(
+                '구매자 수정 요청 (${_formatPreviewTime(snapshot['revisionRequestedAt'] as DateTime)}): ${snapshot['revisionNote']}',
+              ),
+            Text(
+              '버전 ${historyIndex + 1} / ${snapshots.length}',
+              textAlign: TextAlign.center,
+            ),
+            action(
+              '다음 버전 보기',
+              secondary: true,
+              disabled: historyIndex >= snapshots.length - 1,
+            ),
+            action('최신 시안으로 돌아가기'),
+          ]),
+        );
       }
     } else if (id == 'E10' || id == 'F06') {
-      children.add(UiCard('확정된 시안 · ${preview.selectedOrderId}', [
-        if (flow.proposalApproved) ...[
-          const UiBadge('구매자 확정'),
-          if (preview.selectedOrderProduct == '전체 DIY 맞춤 도장') ...[
-            UiRow('확정 세트', '몸체 · 도장면'),
-            sampleLine('DIY 몸체', flow.approvedProposal?['bodySample'] as String? ?? ''),
-            sampleLine('도장면', flow.approvedProposal?['stampSample'] as String? ?? ''),
-            UiRow('확정 버전', 'v${flow.approvedVersion}'),
+      children.add(
+        UiCard('확정된 시안 · ${preview.selectedOrderId}', [
+          if (flow.proposalApproved) ...[
+            const UiBadge('구매자 확정'),
+            if (preview.selectedOrderProduct == '전체 DIY 맞춤 도장') ...[
+              UiRow('확정 세트', '몸체 · 도장면'),
+              sampleLine(
+                'DIY 몸체',
+                flow.approvedProposal?['bodySample'] as String? ?? '',
+              ),
+              sampleLine(
+                '도장면',
+                flow.approvedProposal?['stampSample'] as String? ?? '',
+              ),
+              UiRow('확정 버전', 'v${flow.approvedVersion}'),
+            ] else
+              UiRow(
+                '확정 버전',
+                'v${flow.approvedVersion} · 후보 ${flow.approvedCandidate}',
+              ),
+            if (flow.approvedAt != null)
+              UiRow('확정 시각', _formatPreviewTime(flow.approvedAt!)),
           ] else
-            UiRow('확정 버전', 'v${flow.approvedVersion} · 후보 ${flow.approvedCandidate}'),
-          if (flow.approvedAt != null) UiRow('확정 시각', _formatPreviewTime(flow.approvedAt!)),
-        ] else const UiNote('확정된 시안이 없습니다.'),
-      ]));
+            const UiNote('확정된 시안이 없습니다.'),
+        ]),
+      );
     }
     return children;
   }
@@ -3246,8 +3898,7 @@ class UiPageState extends State<UiPage> {
     final flow = preview.selectedFlow;
     final latest = flow.latestFinishedProduct;
 
-    final isGeneral =
-        preview.selectedOrderProduct == '일반 도장';
+    final isGeneral = preview.selectedOrderProduct == '일반 도장';
 
     final canProduce = isGeneral
         ? flow.generalProductionStarted
@@ -3268,18 +3919,12 @@ class UiPageState extends State<UiPage> {
       bool secondary = false,
       bool disabled = false,
     }) {
-      return UiButton(
-        label,
-        secondary: secondary,
-        disabled: disabled,
-      );
+      return UiButton(label, secondary: secondary, disabled: disabled);
     }
 
     // 주문에 저장한 일반 도장 옵션을 E17과 F06에서 동일하게 표시합니다.
     String generalSnapshotValue(String? value) =>
-        value == null || value.isEmpty
-            ? '미확인 · 기존 예시 주문'
-            : value;
+        value == null || value.isEmpty ? '미확인 · 기존 예시 주문' : value;
 
     // 완성품 샘플 이미지를 표시합니다.
     Widget sampleImage(String sampleName) {
@@ -3295,47 +3940,31 @@ class UiPageState extends State<UiPage> {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            sampleName,
-            textAlign: TextAlign.center,
-          ),
+          Text(sampleName, textAlign: TextAlign.center),
           const SizedBox(height: 8),
         ],
       );
     }
 
     // 등록 당시의 완성품 정보를 표시합니다.
-    List<Widget> snapshotContent(
-      Map<String, Object> snapshot,
-    ) {
-      final sample =
-          snapshot['sample'] as String? ?? '';
+    List<Widget> snapshotContent(Map<String, Object> snapshot) {
+      final sample = snapshot['sample'] as String? ?? '';
 
-      final description =
-          snapshot['description'] as String? ?? '';
+      final description = snapshot['description'] as String? ?? '';
 
-      final registeredAt =
-          snapshot['registeredAt'] as DateTime?;
+      final registeredAt = snapshot['registeredAt'] as DateTime?;
 
       return [
         UiRow('버전', 'v${snapshot['version']}'),
 
-        if (sample.isNotEmpty)
-          sampleImage(sample),
+        if (sample.isNotEmpty) sampleImage(sample),
 
         UiRow('샘플 자료', sample),
 
-        UiNote(
-          description.isEmpty
-              ? '등록된 설명이 없습니다.'
-              : description,
-        ),
+        UiNote(description.isEmpty ? '등록된 설명이 없습니다.' : description),
 
         if (registeredAt != null)
-          UiRow(
-            '등록 시각',
-            _formatPreviewTime(registeredAt),
-          ),
+          UiRow('등록 시각', _formatPreviewTime(registeredAt)),
       ];
     }
 
@@ -3348,79 +3977,51 @@ class UiPageState extends State<UiPage> {
               ? '일반 도장 소통방 · ${preview.selectedOrderId}'
               : '제작 진행 · ${preview.selectedOrderId}',
           [
-            UiRow(
-              '주문 상품',
-              preview.selectedOrderProduct,
-            ),
+            UiRow('주문 상품', preview.selectedOrderProduct),
 
             UiBadge(preview.selectedOrderStatus),
 
             if (isGeneral) ...[
-              UiRow(
-                '선택 디자인',
-                generalSnapshotValue(flow.generalDesignAtOrder),
-              ),
-              UiRow(
-                '잉크 옵션',
-                generalSnapshotValue(flow.generalInkAtOrder),
-              ),
+              UiRow('선택 디자인', generalSnapshotValue(flow.generalDesignAtOrder)),
+              UiRow('잉크 옵션', generalSnapshotValue(flow.generalInkAtOrder)),
             ],
 
             // 일반 도장은 시안 확정 과정이 없습니다.
             if (isGeneral)
-              const UiNote(
-                '일반 도장은 별도의 시안 확정 없이 제작합니다.',
-              )
+              const UiNote('일반 도장은 별도의 시안 확정 없이 제작합니다.')
             else if (flow.proposalApproved) ...[
               const UiBadge('구매자 시안 확정'),
 
-              UiRow(
-                '확정 버전',
-                'v${flow.approvedVersion}',
-              ),
+              UiRow('확정 버전', 'v${flow.approvedVersion}'),
 
               // 전체 DIY 맞춤 도장의 확정 자료
-              if (preview.selectedOrderProduct ==
-                  '전체 DIY 맞춤 도장') ...[
+              if (preview.selectedOrderProduct == '전체 DIY 맞춤 도장') ...[
                 UiRow(
                   'DIY 몸체',
-                  flow.approvedProposal?['bodySample']
-                          as String? ??
-                      '',
+                  flow.approvedProposal?['bodySample'] as String? ?? '',
                 ),
                 UiRow(
                   '도장면',
-                  flow.approvedProposal?['stampSample']
-                          as String? ??
-                      '',
+                  flow.approvedProposal?['stampSample'] as String? ?? '',
                 ),
               ] else ...[
                 // 그림 맞춤 도장의 확정 후보
-                UiRow(
-                  '확정 후보',
-                  flow.approvedCandidate,
-                ),
+                UiRow('확정 후보', flow.approvedCandidate),
 
                 UiRow(
                   '확정 샘플',
-                  flow.approvedProposal?[
-                          flow.approvedCandidate == 'B'
+                  flow.approvedProposal?[flow.approvedCandidate == 'B'
                               ? 'candidateBSample'
                               : 'candidateASample']
-                      as String? ??
+                          as String? ??
                       '',
                 ),
               ],
 
               if (flow.approvedAt != null)
-                UiRow(
-                  '확정 시각',
-                  _formatPreviewTime(flow.approvedAt!),
-                ),
+                UiRow('확정 시각', _formatPreviewTime(flow.approvedAt!)),
             ] else
-              const UiNote(
-                '아직 확정된 시안이 없습니다.',
-              ),
+              const UiNote('아직 확정된 시안이 없습니다.'),
 
             if (id == 'E10') ...[
               const UiNote(
@@ -3428,16 +4029,11 @@ class UiPageState extends State<UiPage> {
                 '완성품이 등록되면 확인할 수 있습니다.',
               ),
 
-              action(
-                '질문하기',
-                secondary: true,
-              ),
+              action('질문하기', secondary: true),
             ],
 
             if (id == 'E17') ...[
-              const UiNote(
-                '준비된 디자인으로 제작해요. 자료 접수와 시안 확정 단계가 없어요.',
-              ),
+              const UiNote('준비된 디자인으로 제작해요. 자료 접수와 시안 확정 단계가 없어요.'),
               const UiBubble(
                 '안녕하세요, 도토리 공방입니다.\n'
                 '주문에 관해 편하게 말씀해주세요. 공방 · 14:20',
@@ -3446,19 +4042,17 @@ class UiPageState extends State<UiPage> {
             ],
 
             if (id == 'F06') ...[
-              if (isGeneral && !flow.generalProductionStarted)
-                action('제작 시작'),
+              if (isGeneral && !flow.generalProductionStarted) action('제작 시작'),
 
               if (isGeneral && flow.generalProductionStarted)
                 const UiBadge('제작 시작됨'),
 
-              const UiNote(
-                '제작이 완료되면 구매자가 확인할 완성품 자료를 등록해주세요.',
-              ),
+              const UiNote('제작이 완료되면 구매자가 확인할 완성품 자료를 등록해주세요.'),
 
               action(
                 '완성품 등록',
-                disabled: !canProduce ||
+                disabled:
+                    !canProduce ||
                     flow.finishedProductApproved ||
                     flow.finishedProductUploaded,
               ),
@@ -3467,277 +4061,205 @@ class UiPageState extends State<UiPage> {
         ),
       );
     }
-
     // F07: 판매자 완성품 및 수정본 등록 화면
     else if (id == 'F07') {
       children.add(
-        UiCard(
-          '완성품 등록 · ${preview.selectedOrderId}',
-          [
-            UiRow(
-              '주문 상품',
-              preview.selectedOrderProduct,
+        UiCard('완성품 등록 · ${preview.selectedOrderId}', [
+          UiRow('주문 상품', preview.selectedOrderProduct),
+
+          UiRow('등록 예정 버전', 'v${flow.finishedProductVersion + 1}'),
+
+          if (flow.finishedProductRevisionRequested)
+            const UiBadge('수정 요청 반영 중'),
+
+          if (flow.finishedProductRevisionRequested &&
+              flow.finishedProductRevisionNote.isNotEmpty)
+            UiNote(
+              '구매자 요청: '
+              '${flow.finishedProductRevisionNote}',
             ),
 
-            UiRow(
-              '등록 예정 버전',
-              'v${flow.finishedProductVersion + 1}',
+          if (flow.finishedProductSample.isNotEmpty)
+            sampleImage(flow.finishedProductSample),
+
+          UiRow(
+            '선택한 샘플',
+            flow.finishedProductSample.isEmpty
+                ? '미선택'
+                : flow.finishedProductSample,
+          ),
+
+          action(
+            '완성품 샘플 선택',
+            secondary: true,
+            disabled: !canProduce || flow.finishedProductApproved,
+          ),
+
+          // 작성 중인 설명을 주문별로 저장합니다.
+          TextFormField(
+            key: ValueKey(
+              'finished-description-'
+              '${preview.selectedOrderId}',
             ),
-
-            if (flow.finishedProductRevisionRequested)
-              const UiBadge('수정 요청 반영 중'),
-
-            if (flow.finishedProductRevisionRequested &&
-                flow.finishedProductRevisionNote.isNotEmpty)
-              UiNote(
-                '구매자 요청: '
-                '${flow.finishedProductRevisionNote}',
-              ),
-
-            if (flow.finishedProductSample.isNotEmpty)
-              sampleImage(flow.finishedProductSample),
-
-            UiRow(
-              '선택한 샘플',
-              flow.finishedProductSample.isEmpty
-                  ? '미선택'
-                  : flow.finishedProductSample,
+            initialValue: flow.finishedProductDescription,
+            minLines: 3,
+            maxLines: 5,
+            enabled: canProduce && !flow.finishedProductApproved,
+            decoration: const InputDecoration(
+              labelText: '완성품 설명',
+              hintText: '완성품에 대한 설명을 입력해주세요.',
             ),
+            onChanged: (value) {
+              flow.finishedProductDescription = value;
+            },
+          ),
 
-            action(
-              '완성품 샘플 선택',
-              secondary: true,
-              disabled: !canProduce ||
-                  flow.finishedProductApproved,
-            ),
+          const SizedBox(height: 12),
 
-            // 작성 중인 설명을 주문별로 저장합니다.
-            TextFormField(
-              key: ValueKey(
-                'finished-description-'
-                '${preview.selectedOrderId}',
-              ),
-              initialValue:
-                  flow.finishedProductDescription,
-              minLines: 3,
-              maxLines: 5,
-              enabled: canProduce &&
-                  !flow.finishedProductApproved,
-              decoration: const InputDecoration(
-                labelText: '완성품 설명',
-                hintText: '완성품에 대한 설명을 입력해주세요.',
-              ),
-              onChanged: (value) {
-                flow.finishedProductDescription = value;
-              },
-            ),
+          const UiNote('완성품 샘플을 선택한 후 등록해주세요.'),
 
-            const SizedBox(height: 12),
-
-            const UiNote(
-              '완성품 샘플을 선택한 후 등록해주세요.',
-            ),
-
-            action(
-              flow.finishedProductVersion > 0
-                  ? '완성품 수정본 등록'
-                  : '완성품 등록',
-              disabled: !canProduce ||
-                  flow.finishedProductApproved ||
-                  flow.finishedProductSample.isEmpty,
-            ),
-          ],
-        ),
+          action(
+            flow.finishedProductVersion > 0 ? '완성품 수정본 등록' : '완성품 등록',
+            disabled:
+                !canProduce ||
+                flow.finishedProductApproved ||
+                flow.finishedProductSample.isEmpty,
+          ),
+        ]),
       );
 
       // 작성 중인 수정본과 기존 등록본을 구분합니다.
       if (latest != null) {
         children.add(
-          UiCard(
-            '기존 등록 완성품',
-            [
-              const UiBadge('등록된 자료 · 읽기 전용'),
-              ...snapshotContent(latest),
-            ],
-          ),
+          UiCard('기존 등록 완성품', [
+            const UiBadge('등록된 자료 · 읽기 전용'),
+            ...snapshotContent(latest),
+          ]),
         );
       }
     }
-
     // E11: 구매자 완성품 확인 화면
     // F08: 판매자 완성품 등록 완료 화면
     else if (id == 'E11' || id == 'F08') {
       children.add(
-        UiCard(
-          '완성품 확인 · ${preview.selectedOrderId}',
-          [
-            UiRow(
-              '주문 상품',
-              preview.selectedOrderProduct,
+        UiCard('완성품 확인 · ${preview.selectedOrderId}', [
+          UiRow('주문 상품', preview.selectedOrderProduct),
+
+          UiBadge(preview.selectedOrderStatus),
+
+          if (latest == null) const UiNote('아직 등록된 완성품이 없습니다.'),
+
+          if (latest != null) ...[
+            UiBadge(
+              flow.finishedProductApproved
+                  ? '확정된 완성품'
+                  : flow.finishedProductRevisionRequested
+                  ? '수정 요청된 완성품'
+                  : '최신 완성품',
             ),
 
-            UiBadge(preview.selectedOrderStatus),
-
-            if (latest == null)
-              const UiNote(
-                '아직 등록된 완성품이 없습니다.',
-              ),
-
-            if (latest != null) ...[
-              UiBadge(
-                flow.finishedProductApproved
-                    ? '확정된 완성품'
-                    : flow.finishedProductRevisionRequested
-                        ? '수정 요청된 완성품'
-                        : '최신 완성품',
-              ),
-
-              ...snapshotContent(latest),
-            ],
-
-            if (flow.finishedProductRevisionRequested)
-              UiNote(
-                '수정 요청: '
-                '${flow.finishedProductRevisionNote}',
-              ),
-
-            // 구매자 전용 버튼
-            if (id == 'E11') ...[
-              if (flow.finishedProductRevisionRequested)
-                const UiNote(
-                  '판매자가 수정본을 등록할 때까지 '
-                  '기다려주세요.',
-                ),
-
-              action(
-                '완성품 확정',
-                disabled: !canApprove,
-              ),
-
-              action(
-                '완성품 수정 요청',
-                secondary: true,
-                disabled: !canApprove,
-              ),
-
-              action(
-                '질문하기',
-                secondary: true,
-              ),
-            ],
-
-            // 판매자 전용 버튼
-            if (id == 'F08') ...[
-              UiNote(
-                flow.finishedProductApproved
-                    ? '구매자가 완성품을 확정했어요.'
-                    : flow.finishedProductRevisionRequested
-                        ? '구매자의 수정 요청을 확인해주세요.'
-                        : '구매자의 완성품 확인을 기다리고 있어요.',
-              ),
-
-              action(
-                '완성품 수정본 등록',
-                secondary: true,
-                disabled: !canProduce ||
-                    flow.finishedProductApproved,
-              ),
-            ],
+            ...snapshotContent(latest),
           ],
-        ),
+
+          if (flow.finishedProductRevisionRequested)
+            UiNote(
+              '수정 요청: '
+              '${flow.finishedProductRevisionNote}',
+            ),
+
+          // 구매자 전용 버튼
+          if (id == 'E11') ...[
+            if (flow.finishedProductRevisionRequested)
+              const UiNote(
+                '판매자가 수정본을 등록할 때까지 '
+                '기다려주세요.',
+              ),
+
+            action('완성품 확정', disabled: !canApprove),
+
+            action('완성품 수정 요청', secondary: true, disabled: !canApprove),
+
+            action('질문하기', secondary: true),
+          ],
+
+          // 판매자 전용 버튼
+          if (id == 'F08') ...[
+            UiNote(
+              flow.finishedProductApproved
+                  ? '구매자가 완성품을 확정했어요.'
+                  : flow.finishedProductRevisionRequested
+                  ? '구매자의 수정 요청을 확인해주세요.'
+                  : '구매자의 완성품 확인을 기다리고 있어요.',
+            ),
+
+            action(
+              '완성품 수정본 등록',
+              secondary: true,
+              disabled: !canProduce || flow.finishedProductApproved,
+            ),
+          ],
+        ]),
       );
 
       // 이전 완성품 버전은 읽기 전용으로 표시합니다.
-      for (final snapshot
-          in flow.finishedProductHistory.reversed) {
-        if (snapshot['version'] ==
-            flow.finishedProductVersion) {
+      for (final snapshot in flow.finishedProductHistory.reversed) {
+        if (snapshot['version'] == flow.finishedProductVersion) {
           continue;
         }
 
         children.add(
-          UiCard(
-            '이전 완성품 · v${snapshot['version']}',
-            [
-              const UiBadge('읽기 전용'),
-              ...snapshotContent(snapshot),
-            ],
-          ),
+          UiCard('이전 완성품 · v${snapshot['version']}', [
+            const UiBadge('읽기 전용'),
+            ...snapshotContent(snapshot),
+          ]),
         );
       }
     }
-
     // E12: 구매자 완성품 최종 확정 화면
     else if (id == 'E12') {
       children.add(
-        UiCard(
-          '완성품 확정 · ${preview.selectedOrderId}',
-          [
-            if (latest != null)
-              ...snapshotContent(latest),
+        UiCard('완성품 확정 · ${preview.selectedOrderId}', [
+          if (latest != null) ...snapshotContent(latest),
 
-            if (canApprove)
-              const UiNote(
-                '이 완성품으로 확정할까요? '
-                '확정 후에는 발송 대기 상태로 변경됩니다.',
-              )
-            else
-              const UiNote(
-                '현재 확정할 수 있는 완성품이 없습니다.',
-              ),
+          if (canApprove)
+            const UiNote(
+              '이 완성품으로 확정할까요? '
+              '확정 후에는 발송 대기 상태로 변경됩니다.',
+            )
+          else
+            const UiNote('현재 확정할 수 있는 완성품이 없습니다.'),
 
-            action(
-              '완성품 확정',
-              disabled: !canApprove,
-            ),
+          action('완성품 확정', disabled: !canApprove),
 
-            action(
-              '다시 살펴보기',
-              secondary: true,
-            ),
-          ],
-        ),
+          action('다시 살펴보기', secondary: true),
+        ]),
       );
     }
-
     // E13: 구매자 발송 대기 화면
     else if (id == 'E13') {
       final approved = flow.approvedFinishedProduct;
 
       children.add(
-        UiCard(
-          '발송 대기 · ${preview.selectedOrderId}',
-          [
-            UiRow(
-              '주문 상품',
-              preview.selectedOrderProduct,
-            ),
+        UiCard('발송 대기 · ${preview.selectedOrderId}', [
+          UiRow('주문 상품', preview.selectedOrderProduct),
 
-            UiBadge(preview.selectedOrderStatus),
+          UiBadge(preview.selectedOrderStatus),
 
-            if (flow.finishedProductApproved &&
-                approved != null) ...[
-              const UiBadge('완성품 확정 완료'),
+          if (flow.finishedProductApproved && approved != null) ...[
+            const UiBadge('완성품 확정 완료'),
 
-              ...snapshotContent(approved),
+            ...snapshotContent(approved),
 
-              if (flow.finishedProductApprovedAt != null)
-                UiRow(
-                  '확정 시각',
-                  _formatPreviewTime(
-                    flow.finishedProductApprovedAt!,
-                  ),
-                ),
-
-              const UiNote(
-                '공방에서 발송을 준비하고 있어요.',
+            if (flow.finishedProductApprovedAt != null)
+              UiRow(
+                '확정 시각',
+                _formatPreviewTime(flow.finishedProductApprovedAt!),
               ),
-            ] else
-              const UiNote(
-                '아직 완성품이 확정되지 않았습니다.',
-              ),
-          ],
-        ),
+
+            const UiNote('공방에서 발송을 준비하고 있어요.'),
+          ] else
+            const UiNote('아직 완성품이 확정되지 않았습니다.'),
+        ]),
       );
     }
 
@@ -3752,99 +4274,155 @@ class UiPageState extends State<UiPage> {
     final approved = flow.approvedFinishedProduct;
     final children = <Widget>[];
 
-    Widget action(String label, {bool secondary = false, bool disabled = false}) =>
-        UiButton(label, secondary: secondary, disabled: disabled);
+    Widget action(
+      String label, {
+      bool secondary = false,
+      bool disabled = false,
+    }) => UiButton(label, secondary: secondary, disabled: disabled);
 
     if (id == 'F09') {
-      final canShip = preview.role == '판매자' &&
+      final canShip =
+          preview.role == '판매자' &&
           flow.finishedProductApproved &&
           approved != null &&
           !flow.shipped &&
           !flow.received;
-      children.add(UiCard('발송 준비 · $orderId', [
-        UiRow('주문 상품', preview.selectedOrderProduct),
-        UiBadge(preview.statusForOrder(orderId)),
-        if (approved != null) ...[
-          UiRow('확정 완성품', 'v${approved['version']}'),
-          if (flow.finishedProductApprovedAt != null)
-            UiRow('확정 시각', _formatPreviewTime(flow.finishedProductApprovedAt!)),
-        ],
-        if (preview.role == '판매자' && canShip)
-          action('발송하기')
-        else
-          UiNote(preview.role == '판매자'
-              ? '구매자가 최신 완성품을 확정한 뒤 발송할 수 있어요.'
-              : '판매자 계정으로 전환하면 발송 처리를 할 수 있어요.'),
-      ]));
+      final order = preview.orderDataFor(orderId);
+      final recipient = order?['recipientName'] as String? ?? '';
+      final phone = order?['recipientPhone'] as String? ?? '';
+      final address = order?['shippingAddress'] as String? ?? '';
+      final addressDetail = order?['shippingAddressDetail'] as String? ?? '';
+      final deliveryRequest = order?['deliveryRequest'] as String? ?? '';
+      final hasDeliveryInfo =
+          order != null &&
+          [
+            recipient,
+            phone,
+            address,
+            addressDetail,
+            deliveryRequest,
+          ].any((value) => value.trim().isNotEmpty);
+      final deliveryInfo = <Widget>[];
+      if (order == null) {
+        deliveryInfo.add(const UiNote('선택한 주문 정보를 찾을 수 없어요.'));
+      } else if (!hasDeliveryInfo) {
+        deliveryInfo.add(const UiNote('배송 정보가 등록되지 않은 기존 주문입니다.'));
+      } else {
+        deliveryInfo.addAll([
+          UiRow('받는 사람', recipient.isEmpty ? '미등록' : recipient),
+          UiRow('연락처', phone.isEmpty ? '미등록' : phone),
+          UiRow('주소', address.isEmpty ? '미등록' : address),
+          UiRow('상세 주소', addressDetail.isEmpty ? '미등록' : addressDetail),
+          UiRow('배송 요청사항', deliveryRequest.isEmpty ? '없음' : deliveryRequest),
+        ]);
+      }
+      children.add(
+        UiCard('발송 준비 · $orderId', [
+          UiRow('주문 상품', preview.selectedOrderProduct),
+          UiBadge(preview.statusForOrder(orderId)),
+          ...deliveryInfo,
+          if (approved != null) ...[
+            UiRow('확정 완성품', 'v${approved['version']}'),
+            if (flow.finishedProductApprovedAt != null)
+              UiRow(
+                '확정 시각',
+                _formatPreviewTime(flow.finishedProductApprovedAt!),
+              ),
+          ],
+          if (preview.role == '판매자' && canShip)
+            action('발송하기')
+          else
+            UiNote(
+              preview.role == '판매자'
+                  ? '구매자가 최신 완성품을 확정한 뒤 발송할 수 있어요.'
+                  : '판매자 계정으로 전환하면 발송 처리를 할 수 있어요.',
+            ),
+        ]),
+      );
     } else if (id == 'F10') {
-      final pendingMatches = preview.role == '판매자' &&
+      final pendingMatches =
+          preview.role == '판매자' &&
           preview.pendingDeliveryModalId == 'F10' &&
           preview.pendingDeliveryOrderId == orderId &&
           flow.finishedProductApproved &&
           approved != null &&
           !flow.shipped &&
           !flow.received;
-      children.add(UiCard('발송 최종 확인 · $orderId', [
-        UiRow('주문 상품', preview.selectedOrderProduct),
-        if (approved != null) UiRow('확정 완성품', 'v${approved['version']}'),
-        const UiNote('발송 완료로 처리하면 구매자 화면에 배송 중으로 표시돼요.'),
-        action('발송 완료로 처리', disabled: !pendingMatches),
-        action('돌아가기', secondary: true),
-      ]));
+      children.add(
+        UiCard('발송 최종 확인 · $orderId', [
+          UiRow('주문 상품', preview.selectedOrderProduct),
+          if (approved != null) UiRow('확정 완성품', 'v${approved['version']}'),
+          const UiNote('발송 완료로 처리하면 구매자 화면에 배송 중으로 표시돼요.'),
+          action('발송 완료로 처리', disabled: !pendingMatches),
+          action('돌아가기', secondary: true),
+        ]),
+      );
     } else if (id == 'F11') {
-      children.add(UiCard('판매자 배송 현황 · $orderId', [
-        UiRow('주문 상품', preview.selectedOrderProduct),
-        UiBadge(preview.statusForOrder(orderId)),
-        if (flow.shippedAt != null)
-          UiRow('발송 시각', _formatPreviewTime(flow.shippedAt!)),
-        if (flow.received && flow.receivedAt != null) ...[
-          const UiBadge('구매자 수령 확인 완료'),
-          UiRow('수령 확인 시각', _formatPreviewTime(flow.receivedAt!)),
-        ] else
-          const UiNote('도착 상태는 구매자가 수령 확인을 마친 뒤 변경돼요.'),
-      ]));
+      children.add(
+        UiCard('판매자 배송 현황 · $orderId', [
+          UiRow('주문 상품', preview.selectedOrderProduct),
+          UiBadge(preview.statusForOrder(orderId)),
+          if (flow.shippedAt != null)
+            UiRow('발송 시각', _formatPreviewTime(flow.shippedAt!)),
+          if (flow.received && flow.receivedAt != null) ...[
+            const UiBadge('구매자 수령 확인 완료'),
+            UiRow('수령 확인 시각', _formatPreviewTime(flow.receivedAt!)),
+          ] else
+            const UiNote('도착 상태는 구매자가 수령 확인을 마친 뒤 변경돼요.'),
+        ]),
+      );
     } else if (id == 'E14') {
-      final canReceive = preview.role == '구매자' &&
+      final canReceive =
+          preview.role == '구매자' &&
           flow.shipped &&
           flow.shippedAt != null &&
           !flow.received;
-      children.add(UiCard('배송 진행 · $orderId', [
-        UiRow('주문 상품', preview.selectedOrderProduct),
-        UiBadge(preview.statusForOrder(orderId)),
-        if (flow.shippedAt != null)
-          UiRow('발송 시각', _formatPreviewTime(flow.shippedAt!)),
-        const UiNote('실제 택배 조회는 연결하지 않아요. 수령한 뒤 도착 확인을 눌러주세요.'),
-        if (preview.role == '구매자' && canReceive)
-          action('도착 확인')
-        else
-          UiNote(preview.role == '구매자'
-              ? '아직 판매자가 발송하지 않았어요.'
-              : '구매자 계정으로 전환하면 도착 확인을 할 수 있어요.'),
-      ]));
+      children.add(
+        UiCard('배송 진행 · $orderId', [
+          UiRow('주문 상품', preview.selectedOrderProduct),
+          UiBadge(preview.statusForOrder(orderId)),
+          if (flow.shippedAt != null)
+            UiRow('발송 시각', _formatPreviewTime(flow.shippedAt!)),
+          const UiNote('실제 택배 조회는 연결하지 않아요. 수령한 뒤 도착 확인을 눌러주세요.'),
+          if (preview.role == '구매자' && canReceive)
+            action('도착 확인')
+          else
+            UiNote(
+              preview.role == '구매자'
+                  ? '아직 판매자가 발송하지 않았어요.'
+                  : '구매자 계정으로 전환하면 도착 확인을 할 수 있어요.',
+            ),
+        ]),
+      );
     } else if (id == 'E15') {
-      final pendingMatches = preview.role == '구매자' &&
+      final pendingMatches =
+          preview.role == '구매자' &&
           preview.pendingDeliveryModalId == 'E15' &&
           preview.pendingDeliveryOrderId == orderId &&
           flow.shipped &&
           flow.shippedAt != null &&
           !flow.received;
-      children.add(UiCard('도착 최종 확인 · $orderId', [
-        if (flow.shippedAt != null)
-          UiRow('발송 시각', _formatPreviewTime(flow.shippedAt!)),
-        const UiNote('상품을 실제로 받으셨나요? 확인 후 주문이 완료 상태가 됩니다.'),
-        action('네, 받았어요', disabled: !pendingMatches),
-        action('아직 받지 못했어요', secondary: true),
-      ]));
+      children.add(
+        UiCard('도착 최종 확인 · $orderId', [
+          if (flow.shippedAt != null)
+            UiRow('발송 시각', _formatPreviewTime(flow.shippedAt!)),
+          const UiNote('상품을 실제로 받으셨나요? 확인 후 주문이 완료 상태가 됩니다.'),
+          action('네, 받았어요', disabled: !pendingMatches),
+          action('아직 받지 못했어요', secondary: true),
+        ]),
+      );
     } else if (id == 'E16') {
-      children.add(UiCard('주문 완료 · $orderId', [
-        UiRow('주문 상품', preview.selectedOrderProduct),
-        const UiBadge('주문 완료'),
-        if (flow.shippedAt != null)
-          UiRow('발송 시각', _formatPreviewTime(flow.shippedAt!)),
-        if (flow.receivedAt != null)
-          UiRow('수령 확인 시각', _formatPreviewTime(flow.receivedAt!)),
-        const UiNote('수령 확인이 완료됐어요. 대화와 제작 기록은 계속 확인할 수 있습니다.'),
-      ]));
+      children.add(
+        UiCard('주문 완료 · $orderId', [
+          UiRow('주문 상품', preview.selectedOrderProduct),
+          const UiBadge('주문 완료'),
+          if (flow.shippedAt != null)
+            UiRow('발송 시각', _formatPreviewTime(flow.shippedAt!)),
+          if (flow.receivedAt != null)
+            UiRow('수령 확인 시각', _formatPreviewTime(flow.receivedAt!)),
+          const UiNote('수령 확인이 완료됐어요. 대화와 제작 기록은 계속 확인할 수 있습니다.'),
+        ]),
+      );
     }
 
     return children;
@@ -3885,12 +4463,12 @@ class UiPageState extends State<UiPage> {
     final selectedIndex = isSeller
         ? (widget.id == 'A04' ? 1 : 0)
         : widget.id == 'B02'
-            ? 1
-            : ['D01', 'F01'].contains(widget.id)
-                ? 2
-                : widget.id == 'A04'
-                    ? 3
-                    : 0;
+        ? 1
+        : ['D01', 'F01'].contains(widget.id)
+        ? 2
+        : widget.id == 'A04'
+        ? 3
+        : 0;
 
     return NavigationBar(
       selectedIndex: selectedIndex,
@@ -3906,25 +4484,55 @@ class UiPageState extends State<UiPage> {
     );
   }
 
-  Widget _composer() => SafeArea(top: false, child: Container(
-    decoration: const BoxDecoration(color: ivory, border: Border(top: BorderSide(color: line))),
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-      IconButton(tooltip: '샘플 첨부', icon: const Icon(Icons.add), onPressed: () => act('내장 샘플 선택')),
-      Expanded(child: TextField(controller: message, focusNode: focus, minLines: 1, maxLines: 4,
-        decoration: const InputDecoration(hintText: '메시지를 입력하세요'))),
-      IconButton(tooltip: '메시지 전송', icon: const Icon(Icons.send_outlined), onPressed: () async {
-        final text = message.text.trim();
-        if (text.isEmpty) return;
-        final sent = await preview.sendMessage(text);
-        if (!sent || !mounted) return;
-        message.clear();
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (scroll.hasClients) scroll.animateTo(scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
-        });
-      }),
-    ]),
-  ));
+  Widget _composer() => SafeArea(
+    top: false,
+    child: Container(
+      decoration: const BoxDecoration(
+        color: ivory,
+        border: Border(top: BorderSide(color: line)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          IconButton(
+            tooltip: '샘플 첨부',
+            icon: const Icon(Icons.add),
+            onPressed: () => act('내장 샘플 선택'),
+          ),
+          Expanded(
+            child: TextField(
+              controller: message,
+              focusNode: focus,
+              minLines: 1,
+              maxLines: 4,
+              decoration: const InputDecoration(hintText: '메시지를 입력하세요'),
+            ),
+          ),
+          IconButton(
+            tooltip: '메시지 전송',
+            icon: const Icon(Icons.send_outlined),
+            onPressed: () async {
+              final text = message.text.trim();
+              if (text.isEmpty) return;
+              final sent = await preview.sendMessage(text);
+              if (!sent || !mounted) return;
+              message.clear();
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (scroll.hasClients) {
+                  scroll.animateTo(
+                    scroll.position.maxScrollExtent,
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
+                  );
+                }
+              });
+            },
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 // Assigned by the registry, avoiding a circular dependency between widgets and screens.
@@ -3935,26 +4543,42 @@ Map<String, WidgetBuilder>? appScreenBuilders;
 
 Future<void> openUiModal(BuildContext context, String id, bool dialog) async {
   final builder = appScreenBuilders?[id];
-  final content = builder != null
-      ? builder(context)
-      : screenFactory?.call(id);
+  final content = builder != null ? builder(context) : screenFactory?.call(id);
   if (content == null) {
     throw StateError('No screen builder registered for $id');
   }
   if (dialog) {
-    await showDialog<void>(context: context, builder: (_) => Dialog(
-      child: SizedBox(width: 440, height: MediaQuery.of(context).size.height * .78, child: ClipRRect(borderRadius: BorderRadius.circular(16), child: content)),
-    ));
+    await showDialog<void>(
+      context: context,
+      builder: (_) => Dialog(
+        child: SizedBox(
+          width: 440,
+          height: MediaQuery.of(context).size.height * .78,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: content,
+          ),
+        ),
+      ),
+    );
   } else {
-    await showModalBottomSheet<void>(context: context, isScrollControlled: true, useSafeArea: true,
-      builder: (_) => SizedBox(height: MediaQuery.of(context).size.height * .82, child: content));
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => SizedBox(
+        height: MediaQuery.of(context).size.height * .82,
+        child: content,
+      ),
+    );
   }
 }
 
 class UiScope extends InheritedWidget {
   final UiPageState state;
   const UiScope({super.key, required this.state, required super.child});
-  static UiPageState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<UiScope>()!.state;
+  static UiPageState of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<UiScope>()!.state;
   @override
   bool updateShouldNotify(UiScope oldWidget) => true;
 }
@@ -3963,7 +4587,11 @@ class UiStack extends StatelessWidget {
   final List<Widget> children;
   const UiStack(this.children, {super.key});
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: children);
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: children,
+  );
 }
 
 class UiText extends StatelessWidget {
@@ -3979,9 +4607,16 @@ class UiText extends StatelessWidget {
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Text(shown,
+      child: Text(
+        shown,
         style: TextStyle(
-          fontSize: level == 2 ? 23 : level == 3 ? 16 : level == -1 ? 11 : 14,
+          fontSize: level == 2
+              ? 23
+              : level == 3
+              ? 16
+              : level == -1
+              ? 11
+              : 14,
           fontWeight: level > 0 ? FontWeight.w700 : FontWeight.normal,
           color: level == -1 ? const Color(0xFF87796B) : brown,
           height: 1.65,
@@ -3995,16 +4630,34 @@ class UiBrand extends StatelessWidget {
   final bool small;
   const UiBrand({super.key, this.small = false});
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 20),
-    child: Center(child: Image.asset('assets/brand/logo.jpg', width: small ? 180 : 238, fit: BoxFit.contain)));
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 20),
+    child: Center(
+      child: Image.asset(
+        'assets/brand/logo.jpg',
+        width: small ? 180 : 238,
+        fit: BoxFit.contain,
+      ),
+    ),
+  );
 }
 
 class UiWorkshop extends StatelessWidget {
   const UiWorkshop({super.key});
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 20),
-    child: ClipRRect(borderRadius: BorderRadius.circular(12),
-      child: Image.asset('assets/brand/workshop.jpg', height: 136, width: double.infinity, fit: BoxFit.cover, alignment: const Alignment(0,-.15))));
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 20),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Image.asset(
+        'assets/brand/workshop.jpg',
+        height: 136,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        alignment: const Alignment(0, -.15),
+      ),
+    ),
+  );
 }
 
 class UiNote extends StatelessWidget {
@@ -4014,8 +4667,7 @@ class UiNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scope =
-        context.dependOnInheritedWidgetOfExactType<UiScope>();
+    final scope = context.dependOnInheritedWidgetOfExactType<UiScope>();
 
     String shown = text;
 
@@ -4053,7 +4705,7 @@ class UiCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = UiScope.of(context);
-    final clickableProduct = ['B01','B02'].contains(state.widget.id);
+    final clickableProduct = ['B01', 'B02'].contains(state.widget.id);
     final orderList = ['D01', 'F01'].contains(state.widget.id);
     String? orderId;
     if (orderList) {
@@ -4065,29 +4717,35 @@ class UiCard extends StatelessWidget {
       }
     }
     final orderData = orderId == null ? null : preview.orderFor(orderId);
+    final selectedOrderData = preview.orderFor(preview.selectedOrderId);
     final orderProduct = orderData?['product'] as String?;
     final flow = preview.selectedFlow;
     final child = Container(
-      margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: const Color(0xFFFFFDF8), border: Border.all(color: line), borderRadius: BorderRadius.circular(13)),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFDF8),
+        border: Border.all(color: line),
+        borderRadius: BorderRadius.circular(13),
+      ),
       child: UiStack([
-        if (title.isNotEmpty) UiText(
-          ['E03', 'E04'].contains(state.widget.id) && flow.sample.isNotEmpty
-              ? flow.sample
-              : orderList && orderProduct != null
-              ? orderProduct
-              : state.widget.id == 'D02' &&
-                      title == '그림 맞춤 도장'
-                  ? preview.selectedOrderProduct
-                  : state.widget.id == 'C06' && title == '그림 맞춤 도장'
-              ? preview.product
-              : state.widget.id == 'A04' && title == '테스트 구매자'
-                  ? (preview.role == '판매자' ? '테스트 판매자' : '테스트 구매자')
-                  : state.widget.id == 'A05' && title == '판매자로 전환할까요?'
-                      ? '${preview.role == '판매자' ? '구매자' : '판매자'}로 전환할까요?'
-                      : title,
-          level: 3,
-        ),
+        if (title.isNotEmpty)
+          UiText(
+            ['E03', 'E04'].contains(state.widget.id) && flow.sample.isNotEmpty
+                ? flow.sample
+                : orderList && orderProduct != null
+                ? orderProduct
+                : state.widget.id == 'D02' && title == '그림 맞춤 도장'
+                ? preview.selectedOrderProduct
+                : state.widget.id == 'C06' && title == '그림 맞춤 도장'
+                ? preview.product
+                : state.widget.id == 'A04' && title == '테스트 구매자'
+                ? (preview.role == '판매자' ? '테스트 판매자' : '테스트 구매자')
+                : state.widget.id == 'A05' && title == '판매자로 전환할까요?'
+                ? '${preview.role == '판매자' ? '구매자' : '판매자'}로 전환할까요?'
+                : title,
+            level: 3,
+          ),
         if (orderList && orderId == 'DT-001') const UiBadge('새 메시지 1'),
         if (['E03', 'E04', 'F02'].contains(state.widget.id) &&
             flow.sample.isNotEmpty &&
@@ -4097,8 +4755,54 @@ class UiCard extends StatelessWidget {
             children.whereType<UiText>().isEmpty)
           UiText(flow.description),
         ...children.map((item) {
+          // 구매자 상세와 판매자 발송 화면에 선택 주문의 저장된 배송 정보를 표시합니다.
+          if ((state.widget.id == 'D02' && title == '배송 정보' ||
+                  state.widget.id == 'F09' && title == '발송 준비') &&
+              item is UiText) {
+            final recipient =
+                selectedOrderData['recipientName'] as String? ?? '';
+            final phone = selectedOrderData['recipientPhone'] as String? ?? '';
+            final address =
+                selectedOrderData['shippingAddress'] as String? ?? '';
+            final detail =
+                selectedOrderData['shippingAddressDetail'] as String? ?? '';
+            final request =
+                selectedOrderData['deliveryRequest'] as String? ?? '';
+            if ([
+              recipient,
+              phone,
+              address,
+              detail,
+              request,
+            ].any((value) => value.isNotEmpty)) {
+              final lines = <String>[];
+              final recipientLine = [
+                recipient,
+                phone,
+              ].where((value) => value.isNotEmpty).join(' · ');
+              final addressLine = [
+                address,
+                detail,
+              ].where((value) => value.isNotEmpty).join(' ');
+              if (recipientLine.isNotEmpty) lines.add(recipientLine);
+              if (addressLine.isNotEmpty) lines.add(addressLine);
+              if (request.isNotEmpty) lines.add('배송 요청사항: $request');
+              return UiText(lines.join('\n'), level: item.level, key: item.key);
+            }
+          }
+          if (state.widget.id == 'F09' &&
+              title == '발송 준비' &&
+              item is UiRow &&
+              item.label == '받는 사람') {
+            final recipient =
+                selectedOrderData['recipientName'] as String? ?? '';
+            if (recipient.isNotEmpty) {
+              return UiRow(item.label, recipient, key: item.key);
+            }
+          }
           if (['E03', 'E04', 'F02'].contains(state.widget.id) &&
-              item is UiArt && flow.sample.isNotEmpty) {
+              item is UiArt &&
+              flow.sample.isNotEmpty) {
             return UiArt(flow.sample, body: item.body, key: item.key);
           }
           if (['E03', 'E04', 'F02'].contains(state.widget.id) &&
@@ -4107,7 +4811,9 @@ class UiCard extends StatelessWidget {
             return UiText(flow.description, level: item.level, key: item.key);
           }
           if (['E03', 'E04', 'F02'].contains(state.widget.id) &&
-              item is UiRow && item.label == '등록 시각' && flow.registeredAt != null) {
+              item is UiRow &&
+              item.label == '등록 시각' &&
+              flow.registeredAt != null) {
             return UiRow(
               item.label,
               _formatPreviewTime(flow.registeredAt!),
@@ -4115,7 +4821,9 @@ class UiCard extends StatelessWidget {
             );
           }
           if (state.widget.id == 'E04' &&
-              item is UiRow && item.label.contains('샘플') && flow.sample.isNotEmpty) {
+              item is UiRow &&
+              item.label.contains('샘플') &&
+              flow.sample.isNotEmpty) {
             return UiRow(flow.sample, item.value, key: item.key);
           }
           if (state.widget.id == 'D02' && item is UiRow) {
@@ -4179,7 +4887,8 @@ class UiCard extends StatelessWidget {
               value = item.label == '주문 기록'
                   ? '${orderData['id']} · ${orderData['status']}'
                   : orderData['status'] as String;
-            } else if (item.label.contains('금액') || item.label.contains('가격') ||
+            } else if (item.label.contains('금액') ||
+                item.label.contains('가격') ||
                 ['합계', '총액', '배송비 포함'].contains(item.label)) {
               value = won(orderData['total'] as int);
             }
@@ -4195,8 +4904,10 @@ class UiCard extends StatelessWidget {
             );
           }
           if (state.widget.id == 'F02' &&
-              item is UiButton && item.label == '작업 시작') {
-            final canHandleProductionIssue = preview.role == '판매자' &&
+              item is UiButton &&
+              item.label == '작업 시작') {
+            final canHandleProductionIssue =
+                preview.role == '판매자' &&
                 preview.canManageProductionIssue(preview.selectedOrderId);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -4206,7 +4917,8 @@ class UiCard extends StatelessWidget {
                   item.label,
                   key: item.key,
                   secondary: item.secondary,
-                  disabled: !flow.registered || flow.started || flow.mockCanceled,
+                  disabled:
+                      !flow.registered || flow.started || flow.mockCanceled,
                   onPressed: item.onPressed,
                 ),
                 UiButton(
@@ -4224,17 +4936,23 @@ class UiCard extends StatelessWidget {
         // 주문 정보 및 모의 결제 화면에 상품별 선택 옵션을 표시합니다.
         if (['C01', 'C03'].contains(state.widget.id) &&
             ['주문 상품', '주문 내용'].contains(title)) ...[
-          if (preview.product == '일반 도장')
-            UiRow('디자인', preview.design),
+          if (preview.product == '일반 도장') UiRow('디자인', preview.design),
 
-          if (preview.product == '전체 DIY 맞춤 도장')
-            UiRow('도안 준비 상태', preview.diy),
+          if (preview.product == '전체 DIY 맞춤 도장') UiRow('도안 준비 상태', preview.diy),
         ],
       ]),
     );
     if (!clickableProduct) return child;
-    final target = title.startsWith('일반') ? 'B03' : title.startsWith('그림') ? 'B04' : title.startsWith('전체 DIY') ? 'B05' : null;
-    return target == null ? child : InkWell(onTap: () => state.go(target), child: child);
+    final target = title.startsWith('일반')
+        ? 'B03'
+        : title.startsWith('그림')
+        ? 'B04'
+        : title.startsWith('전체 DIY')
+        ? 'B05'
+        : null;
+    return target == null
+        ? child
+        : InkWell(onTap: () => state.go(target), child: child);
   }
 }
 
@@ -4246,11 +4964,9 @@ class UiRow extends StatelessWidget {
     final state = UiScope.of(context);
     String shown = value;
     String shownLabel = label;
-    
-    // 상품 및 주문 화면에 현재 선택한 상품 정보를 표시합니다.
-    if (['B07', 'B08', 'B09', 'C01', 'C03', 'C05']
-        .contains(state.widget.id)) {
 
+    // 상품 및 주문 화면에 현재 선택한 상품 정보를 표시합니다.
+    if (['B07', 'B08', 'B09', 'C01', 'C03', 'C05'].contains(state.widget.id)) {
       // 상품 가격, 잉크 추가 비용, 배송비를 포함한 금액입니다.
       if (['합계', '총액', '결제 예정 금액'].contains(label)) {
         shown = won(preview.total);
@@ -4269,13 +4985,18 @@ class UiRow extends StatelessWidget {
     }
 
     if (state.widget.id == 'D02') {
-      if (label.replaceAll(' ', '').contains('주문번호')) shown = preview.selectedOrderId;
-      if (label.contains('상품') || label == '주문 내용') shown = preview.selectedOrderProduct;
+      if (label.replaceAll(' ', '').contains('주문번호')) {
+        shown = preview.selectedOrderId;
+      }
+      if (label.contains('상품') || label == '주문 내용') {
+        shown = preview.selectedOrderProduct;
+      }
       if (['그림 맞춤 도장', '일반 도장', '전체 DIY 맞춤 도장'].contains(label)) {
         shownLabel = preview.selectedOrderProduct;
         shown = won(preview.selectedOrderTotal);
       }
-      if (label.contains('금액') || label.contains('가격') ||
+      if (label.contains('금액') ||
+          label.contains('가격') ||
           ['합계', '총액', '배송비 포함'].contains(label)) {
         shown = won(preview.selectedOrderTotal);
       }
@@ -4287,8 +5008,12 @@ class UiRow extends StatelessWidget {
       }
     }
 
-    if (state.widget.id == 'C06' && label == '모의 결제 금액') shown = won(preview.total);
-    if (['E07','D04'].contains(state.widget.id) && label == '자료 ID') shown = 'PROP-002-${preview.candidate}';
+    if (state.widget.id == 'C06' && label == '모의 결제 금액') {
+      shown = won(preview.total);
+    }
+    if (['E07', 'D04'].contains(state.widget.id) && label == '자료 ID') {
+      shown = 'PROP-002-${preview.candidate}';
+    }
     final links = {
       '내 주문': preview.role == '판매자' ? 'F01' : 'D01',
       '역할 전환': 'A05',
@@ -4296,12 +5021,31 @@ class UiRow extends StatelessWidget {
     };
     return InkWell(
       onTap: links.containsKey(label) ? () => state.go(links[label]!) : null,
-      child: Container(padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFF0EBE2)))),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Text(shownLabel, style: const TextStyle(fontSize: 12))), const SizedBox(width: 12),
-          Flexible(child: Text(shown, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12))),
-        ])),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: Color(0xFFF0EBE2))),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(shownLabel, style: const TextStyle(fontSize: 12)),
+            ),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                shown,
+                textAlign: TextAlign.end,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -4320,44 +5064,67 @@ class UiButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = UiScope.of(context);
-    final blockedWorkStart = state.widget.id == 'F02' &&
+    final blockedWorkStart =
+        state.widget.id == 'F02' &&
         label == '작업 시작' &&
         (!preview.selectedFlow.registered || preview.selectedFlow.started);
-    final alreadyRegisteredUpload = state.widget.id == 'E01' &&
+    final alreadyRegisteredUpload =
+        state.widget.id == 'E01' &&
         label == '자료 올리기' &&
         preview.selectedFlow.registered;
-    final alternativeAlreadySent = state.widget.id == 'F12' &&
+    final alternativeAlreadySent =
+        state.widget.id == 'F12' &&
         label == '대안 안내 보내기' &&
         preview.selectedFlow.alternativeSentAt != null;
-    final mockCancelUnavailable = state.widget.id == 'F12' &&
+    final mockCancelUnavailable =
+        state.widget.id == 'F12' &&
         label == '협의 후 모의 취소' &&
         (preview.role != '판매자' ||
             !preview.canManageProductionIssue(preview.selectedOrderId) ||
             preview.selectedFlow.alternativeSentAt == null);
     final style = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size(double.infinity,48)),
-      shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12, vertical: 12)),
+      minimumSize: const WidgetStatePropertyAll(Size(double.infinity, 48)),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      ),
     );
-    final VoidCallback? callback = disabled ||
+    final VoidCallback? callback =
+        disabled ||
             blockedWorkStart ||
             alreadyRegisteredUpload ||
             alternativeAlreadySent ||
             mockCancelUnavailable
         ? null
-        : onPressed ?? () => state.act(state.widget.id == 'A05'
-            ? (secondary ? '역할 전환 취소' : '역할 전환 확인')
-            : label);
+        : onPressed ??
+              () => state.act(
+                state.widget.id == 'A05'
+                    ? (secondary ? '역할 전환 취소' : '역할 전환 확인')
+                    : label,
+              );
     final display = state.widget.id == 'A05'
         ? secondary
-            ? '${preview.role}로 계속하기'
-            : '${preview.role == '판매자' ? '구매자' : '판매자'}로 전환'
+              ? '${preview.role}로 계속하기'
+              : '${preview.role == '판매자' ? '구매자' : '판매자'}로 전환'
         : state.widget.id == 'C03' && label.contains('모의 결제')
-            ? '${won(preview.total)} 모의 결제'
-            : label;
-    return Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: secondary
-      ? OutlinedButton(style: style, onPressed: callback, child: Text(display, textAlign: TextAlign.center))
-      : FilledButton(style: style, onPressed: callback, child: Text(display, textAlign: TextAlign.center)));
+        ? '${won(preview.total)} 모의 결제'
+        : label;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: secondary
+          ? OutlinedButton(
+              style: style,
+              onPressed: callback,
+              child: Text(display, textAlign: TextAlign.center),
+            )
+          : FilledButton(
+              style: style,
+              onPressed: callback,
+              child: Text(display, textAlign: TextAlign.center),
+            ),
+    );
   }
 }
 
@@ -4367,6 +5134,7 @@ class UiField extends StatefulWidget {
   @override
   State<UiField> createState() => _UiFieldState();
 }
+
 class _UiFieldState extends State<UiField> {
   late final TextEditingController controller;
   @override
@@ -4376,74 +5144,91 @@ class _UiFieldState extends State<UiField> {
     final initial = widget.label == '요청 설명'
         ? f.description
         : widget.label == '제작이 어려운 부분'
-            ? f.productionBlockReasonDraft
-            : widget.label == '단순화 대안'
-                ? f.alternativeProposalDraft
-                : preview.fields[widget.label] ?? widget.initialValue.replaceAll('입력해주세요','');
+        ? f.productionBlockReasonDraft
+        : widget.label == '단순화 대안'
+        ? f.alternativeProposalDraft
+        : preview.fields[widget.label] ??
+              widget.initialValue.replaceAll('입력해주세요', '');
     controller = TextEditingController(text: initial);
   }
+
   @override
-  void dispose() { controller.dispose(); super.dispose(); }
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final label = widget.label;
     final state = UiScope.of(context);
-    final sentProductionIssue = state.widget.id == 'F12' &&
+    final sentProductionIssue =
+        state.widget.id == 'F12' &&
         preview.selectedFlow.alternativeSentAt != null;
-    final options = label == '잉크' ? ['구매 안 함','구매함 (+2,000원)'] : label == '디자인' ? ['결혼식 식권','선생님 확인','칭찬 1','칭찬 2'] : label == '도안 준비 상태' ? ['도안 있음','추가 커스텀 필요'] : <String>[];
+    final options = label == '잉크'
+        ? ['구매 안 함', '구매함 (+2,000원)']
+        : label == '디자인'
+        ? ['결혼식 식권', '선생님 확인', '칭찬 1', '칭찬 2']
+        : label == '도안 준비 상태'
+        ? ['도안 있음', '추가 커스텀 필요']
+        : <String>[];
     Widget field;
-      if (options.isNotEmpty) {
-        final current = label == '잉크'
-            ? preview.ink
-            : label == '디자인'
-                ? preview.design
-                : preview.diy;
+    if (options.isNotEmpty) {
+      final current = label == '잉크'
+          ? preview.ink
+          : label == '디자인'
+          ? preview.design
+          : preview.diy;
 
-        field = DropdownButtonFormField<String>(
-          key: ValueKey('${label}_$current'),
+      field = DropdownButtonFormField<String>(
+        key: ValueKey('${label}_$current'),
 
-          // 선택한 옵션이 없으면 안내 문구를 표시합니다.
-          initialValue: options.contains(current) ? current : null,
-          hint: const Text('선택해주세요'),
-          isExpanded: true,
+        // 선택한 옵션이 없으면 안내 문구를 표시합니다.
+        initialValue: options.contains(current) ? current : null,
+        hint: const Text('선택해주세요'),
+        isExpanded: true,
 
-          decoration: InputDecoration(
-            labelText: label,
-            errorText: widget.error.isEmpty ? null : widget.error,
-          ),
+        decoration: InputDecoration(
+          labelText: label,
+          errorText: widget.error.isEmpty ? null : widget.error,
+        ),
 
-          items: options.map((x) {
-            return DropdownMenuItem(
-              value: x,
-              child: Text(x),
-            );
-          }).toList(),
+        items: options.map((x) {
+          return DropdownMenuItem(value: x, child: Text(x));
+        }).toList(),
 
-          // 선택한 옵션을 임시 상태에 저장합니다.
-          onChanged: (v) {
-            if (v == null) return;
+        // 선택한 옵션을 임시 상태에 저장합니다.
+        onChanged: (v) {
+          if (v == null) return;
 
-            preview.update(() {
-              if (label == '잉크') {
-                preview.ink = v;
-              } else if (label == '디자인') {
-                preview.design = v;
-              } else {
-                preview.diy = v;
-              }
-            });
-          },
-        );
-      } else {
+          preview.update(() {
+            if (label == '잉크') {
+              preview.ink = v;
+            } else if (label == '디자인') {
+              preview.design = v;
+            } else {
+              preview.diy = v;
+            }
+          });
+        },
+      );
+    } else {
       field = TextFormField(
         controller: controller,
-        readOnly: sentProductionIssue &&
-            ['제작이 어려운 부분', '단순화 대안'].contains(label),
+        readOnly:
+            sentProductionIssue && ['제작이 어려운 부분', '단순화 대안'].contains(label),
         obscureText: label.contains('비밀번호'),
-        keyboardType: label == '연락처' ? TextInputType.phone : label == '이메일' ? TextInputType.emailAddress : TextInputType.text,
+        keyboardType: label == '연락처'
+            ? TextInputType.phone
+            : label == '이메일'
+            ? TextInputType.emailAddress
+            : TextInputType.text,
         minLines: label.contains('설명') ? 3 : 1,
         maxLines: label.contains('설명') ? 5 : 1,
-        decoration: InputDecoration(labelText: label, errorText: widget.error.isEmpty ? null : widget.error),
+        decoration: InputDecoration(
+          labelText: label,
+          errorText: widget.error.isEmpty ? null : widget.error,
+        ),
         onChanged: (v) {
           if (label.contains('비밀번호')) return;
           final f = preview.selectedFlow;
@@ -4453,13 +5238,17 @@ class _UiFieldState extends State<UiField> {
             f.productionBlockReasonDraft = v;
           } else if (state.widget.id == 'F12' && label == '단순화 대안') {
             f.alternativeProposalDraft = v;
-          } else { preview.fields[label] = v; }
+          } else {
+            preview.fields[label] = v;
+          }
         },
         validator: (v) {
-          if (!['C01','C02','A03'].contains(state.widget.id)) return null;
+          if (!['C01', 'C02', 'A03'].contains(state.widget.id)) return null;
           if (label == '배송 요청사항' || label == '상세 주소') return null;
           if (v == null || v.trim().isEmpty) return '$label 항목을 입력해주세요.';
-          if (label == '연락처' && v.replaceAll(RegExp(r'\D'),'').length < 10) return '연락처 형식을 확인해주세요.';
+          if (label == '연락처' && v.replaceAll(RegExp(r'\D'), '').length < 10) {
+            return '연락처 형식을 확인해주세요.';
+          }
           if (label == '이메일' && !v.contains('@')) return '이메일 형식을 확인해주세요.';
           if (label == '비밀번호' && v.length < 8) return '8자 이상 입력해주세요.';
           return null;
@@ -4472,10 +5261,12 @@ class _UiFieldState extends State<UiField> {
 
 class UiTabs extends StatefulWidget {
   final List<String> labels;
-  const UiTabs(this.labels, {super.key});
+  final String? orderFilterScreenId;
+  const UiTabs(this.labels, {super.key, this.orderFilterScreenId});
   @override
   State<UiTabs> createState() => _UiTabsState();
 }
+
 class _UiTabsState extends State<UiTabs> {
   int selected = 0;
 
@@ -4483,16 +5274,22 @@ class _UiTabsState extends State<UiTabs> {
   void initState() {
     super.initState();
 
-    if (widget.labels.contains('구매자 자료') &&
-        widget.labels.contains('완성품')) {
-      final fileCategoryIndex =
-          widget.labels.indexOf(preview.selectedFileCategory);
+    if (widget.orderFilterScreenId != null) {
+      final filterIndex = widget.labels.indexOf(
+        preview.orderFilterFor(widget.orderFilterScreenId!),
+      );
+      selected = filterIndex >= 0 ? filterIndex : 0;
+    }
+
+    if (widget.labels.contains('구매자 자료') && widget.labels.contains('완성품')) {
+      final fileCategoryIndex = widget.labels.indexOf(
+        preview.selectedFileCategory,
+      );
       selected = fileCategoryIndex >= 0 ? fileCategoryIndex : 0;
     }
 
     // 모의 결제 재시도 시 기존 성공·실패 선택 상태를 유지합니다.
-    if (widget.labels.contains('성공') &&
-        widget.labels.contains('실패')) {
+    if (widget.labels.contains('성공') && widget.labels.contains('실패')) {
       final index = widget.labels.indexOf(preview.paymentResult);
 
       selected = index >= 0 ? index : 0;
@@ -4500,23 +5297,44 @@ class _UiTabsState extends State<UiTabs> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 16), child: SingleChildScrollView(
-    scrollDirection: Axis.horizontal, child: Row(children: [
-      for (int i=0;i<widget.labels.length;i++) Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(
-        selected: selected == i, label: Text(widget.labels[i]),
-        onSelected: (_) {
-          setState(() => selected = i);
-          if (widget.labels.contains('구매자 자료') &&
-              widget.labels.contains('완성품')) {
-            preview.update(() => preview.selectedFileCategory = widget.labels[i]);
-          }
-          if (widget.labels.contains('실패')) {
-            preview.update(() => preview.paymentResult = widget.labels[i]);
-          }
-        },
-      )),
-    ]),
-  ));
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (int i = 0; i < widget.labels.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                selected: selected == i,
+                label: Text(widget.labels[i]),
+                onSelected: (_) {
+                  setState(() => selected = i);
+                  if (widget.orderFilterScreenId != null) {
+                    preview.setOrderFilter(
+                      widget.orderFilterScreenId!,
+                      widget.labels[i],
+                    );
+                  }
+                  if (widget.labels.contains('구매자 자료') &&
+                      widget.labels.contains('완성품')) {
+                    preview.update(
+                      () => preview.selectedFileCategory = widget.labels[i],
+                    );
+                  }
+                  if (widget.labels.contains('실패')) {
+                    preview.update(
+                      () => preview.paymentResult = widget.labels[i],
+                    );
+                  }
+                },
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 class UiArt extends StatelessWidget {
@@ -4524,38 +5342,99 @@ class UiArt extends StatelessWidget {
   final bool body;
   final VoidCallback? onTap;
   final String? samplePath;
-  const UiArt(this.caption, {super.key, this.body = false, this.onTap, this.samplePath});
+  const UiArt(
+    this.caption, {
+    super.key,
+    this.body = false,
+    this.onTap,
+    this.samplePath,
+  });
   @override
   Widget build(BuildContext context) {
     final page = UiScope.of(context);
-    final candidate = caption.startsWith('A') ? 'A' : caption.startsWith('B') ? 'B' : null;
+    final candidate = caption.startsWith('A')
+        ? 'A'
+        : caption.startsWith('B')
+        ? 'B'
+        : null;
     final selected = page.widget.id == 'E02'
         ? preview.selectedFlow.pendingSample == caption
         : candidate != null && preview.candidate == candidate;
-    final selectionScreen = ['E05','E06','E02'].contains(page.widget.id);
+    final selectionScreen = ['E05', 'E06', 'E02'].contains(page.widget.id);
     return InkWell(
-      onTap: onTap ?? () {
-        if (page.widget.id == 'E02') {
-          preview.update(() => preview.selectedFlow.pendingSample = caption);
-        } else if (selectionScreen) {
-          preview.update(() { if (candidate != null) preview.candidate = candidate; preview.sample = caption; });
-        } else if (page.widget.id == 'D04') {
-          showDialog<void>(context: context, builder: (dialogContext) => Dialog(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            SizedBox(height: 360, child: InteractiveViewer(child: Image.asset(samplePath ?? 'assets/samples/acorn.jpg', fit: BoxFit.contain))),
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('닫기')),
-          ])));
-        } else { page.go('D04'); }
-      },
+      onTap:
+          onTap ??
+          () {
+            if (page.widget.id == 'E02') {
+              preview.update(
+                () => preview.selectedFlow.pendingSample = caption,
+              );
+            } else if (selectionScreen) {
+              preview.update(() {
+                if (candidate != null) preview.candidate = candidate;
+                preview.sample = caption;
+              });
+            } else if (page.widget.id == 'D04') {
+              showDialog<void>(
+                context: context,
+                builder: (dialogContext) => Dialog(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        height: 360,
+                        child: InteractiveViewer(
+                          child: Image.asset(
+                            samplePath ?? 'assets/samples/acorn.jpg',
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: const Text('닫기'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            } else {
+              page.go('D04');
+            }
+          },
       child: Container(
-        width: double.infinity, constraints: const BoxConstraints(minHeight: 145),
-        margin: const EdgeInsets.only(bottom: 13), padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: const Color(0xFFF2ECDF), border: Border.all(color: selected ? olive : line, width: selected ? 2 : 1), borderRadius: BorderRadius.circular(10)),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(body ? Icons.inventory_2_outlined : Icons.draw_outlined, size: 48, color: const Color(0xFF8A684A)),
-          const SizedBox(height: 12),
-          Text(page.widget.id == 'E07' ? '시안 v2 · ${preview.candidate}' : caption, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Color(0xFF87796B))),
-          if (selected) const Text('선택됨', style: TextStyle(color: olive, fontSize: 11)),
-        ]),
+        width: double.infinity,
+        constraints: const BoxConstraints(minHeight: 145),
+        margin: const EdgeInsets.only(bottom: 13),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF2ECDF),
+          border: Border.all(
+            color: selected ? olive : line,
+            width: selected ? 2 : 1,
+          ),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              body ? Icons.inventory_2_outlined : Icons.draw_outlined,
+              size: 48,
+              color: const Color(0xFF8A684A),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              page.widget.id == 'E07'
+                  ? '시안 v2 · ${preview.candidate}'
+                  : caption,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11, color: Color(0xFF87796B)),
+            ),
+            if (selected)
+              const Text('선택됨', style: TextStyle(color: olive, fontSize: 11)),
+          ],
+        ),
       ),
     );
   }
@@ -4565,11 +5444,19 @@ class UiGrid extends StatelessWidget {
   final List<Widget> children;
   const UiGrid(this.children, {super.key});
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
-    final columns = constraints.maxWidth >= 250 ? 2 : 1;
-    final width = (constraints.maxWidth - 12 * (columns-1))/columns;
-    return Wrap(spacing: 12, runSpacing: 0, children: children.map((w) => SizedBox(width: width, child: w)).toList());
-  });
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final columns = constraints.maxWidth >= 250 ? 2 : 1;
+      final width = (constraints.maxWidth - 12 * (columns - 1)) / columns;
+      return Wrap(
+        spacing: 12,
+        runSpacing: 0,
+        children: children
+            .map((w) => SizedBox(width: width, child: w))
+            .toList(),
+      );
+    },
+  );
 }
 
 class UiProgress extends StatefulWidget {
@@ -4579,27 +5466,60 @@ class UiProgress extends StatefulWidget {
   @override
   State<UiProgress> createState() => _UiProgressState();
 }
+
 class _UiProgressState extends State<UiProgress> {
   final controller = ScrollController();
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (controller.hasClients) controller.jumpTo((widget.active * 78.0 - 80).clamp(0.0, controller.position.maxScrollExtent).toDouble());
+      if (controller.hasClients) {
+        controller.jumpTo(
+          (widget.active * 78.0 - 80)
+              .clamp(0.0, controller.position.maxScrollExtent)
+              .toDouble(),
+        );
+      }
     });
   }
+
   @override
-  void dispose() { controller.dispose(); super.dispose(); }
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
   @override
-  Widget build(BuildContext context) => SizedBox(height: 88, child: ListView.separated(
-    controller: controller, padding: const EdgeInsets.symmetric(horizontal: 20), scrollDirection: Axis.horizontal,
-    itemCount: widget.labels.length, separatorBuilder: (_, _) => const SizedBox(width: 8),
-    itemBuilder: (_, i) => SizedBox(width: 70, child: Column(children: [
-      CircleAvatar(radius: 15, backgroundColor: i == widget.active ? olive : soft,
-        child: Text(i < widget.active ? '✓' : '${i+1}', style: TextStyle(fontSize: 12, color: i == widget.active ? Colors.white : olive))),
-      const SizedBox(height: 8), Text(widget.labels[i], style: const TextStyle(fontSize: 10)),
-    ])),
-  ));
+  Widget build(BuildContext context) => SizedBox(
+    height: 88,
+    child: ListView.separated(
+      controller: controller,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      scrollDirection: Axis.horizontal,
+      itemCount: widget.labels.length,
+      separatorBuilder: (_, _) => const SizedBox(width: 8),
+      itemBuilder: (_, i) => SizedBox(
+        width: 70,
+        child: Column(
+          children: [
+            CircleAvatar(
+              radius: 15,
+              backgroundColor: i == widget.active ? olive : soft,
+              child: Text(
+                i < widget.active ? '✓' : '${i + 1}',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: i == widget.active ? Colors.white : olive,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(widget.labels[i], style: const TextStyle(fontSize: 10)),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class UiBubble extends StatelessWidget {
@@ -4607,53 +5527,103 @@ class UiBubble extends StatelessWidget {
   final bool mine;
   const UiBubble(this.text, {super.key, this.mine = false});
   @override
-  Widget build(BuildContext context) => Align(alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-    child: Container(constraints: const BoxConstraints(maxWidth: 290), margin: const EdgeInsets.symmetric(vertical: 10), padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: mine ? soft : const Color(0xFFEEE7DA), borderRadius: BorderRadius.circular(13)),
-      child: Text(text, style: const TextStyle(fontSize: 12, height: 1.8))));
+  Widget build(BuildContext context) => Align(
+    alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+    child: Container(
+      constraints: const BoxConstraints(maxWidth: 290),
+      margin: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: mine ? soft : const Color(0xFFEEE7DA),
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Text(text, style: const TextStyle(fontSize: 12, height: 1.8)),
+    ),
+  );
 }
 
 class UiBadge extends StatelessWidget {
   final String text;
   const UiBadge(this.text, {super.key});
   @override
-  Widget build(BuildContext context) => Align(alignment: Alignment.centerLeft, child: Container(
-    margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-    decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(20)),
-    child: Text(text, style: const TextStyle(color: olive, fontSize: 11))));
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: soft,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(text, style: const TextStyle(color: olive, fontSize: 11)),
+    ),
+  );
 }
 
 class UiCenter extends StatelessWidget {
   final List<Widget> children;
   const UiCenter(this.children, {super.key});
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 45), child: UiStack(children));
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 45),
+    child: UiStack(children),
+  );
 }
 
 class UiDesktopColumns extends StatelessWidget {
   final List<Widget> children;
   const UiDesktopColumns(this.children, {super.key});
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
-    if (constraints.maxWidth < 940) return UiStack(children);
-    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      for (int i=0; i<children.length; i++) Expanded(flex: i == 0 ? 2 : i == 1 ? 4 : 5,
-        child: Padding(padding: const EdgeInsets.only(right: 16), child: children[i])),
-    ]);
-  });
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (constraints.maxWidth < 940) return UiStack(children);
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (int i = 0; i < children.length; i++)
+            Expanded(
+              flex: i == 0
+                  ? 2
+                  : i == 1
+                  ? 4
+                  : 5,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: children[i],
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }
 
 class UiSkeleton extends StatelessWidget {
   const UiSkeleton({super.key});
   @override
-  Widget build(BuildContext context) => Container(height: 130, margin: const EdgeInsets.only(bottom: 18),
-    decoration: BoxDecoration(color: const Color(0xFFEEE9DF), borderRadius: BorderRadius.circular(12)));
+  Widget build(BuildContext context) => Container(
+    height: 130,
+    margin: const EdgeInsets.only(bottom: 18),
+    decoration: BoxDecoration(
+      color: const Color(0xFFEEE9DF),
+      borderRadius: BorderRadius.circular(12),
+    ),
+  );
 }
 
 class UiLoader extends StatelessWidget {
   const UiLoader({super.key});
   @override
-  Widget build(BuildContext context) => const Padding(padding: EdgeInsets.all(20), child: Center(child: SizedBox(width: 32, height: 32, child: CircularProgressIndicator(strokeWidth: 3))));
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.all(20),
+    child: Center(
+      child: SizedBox(
+        width: 32,
+        height: 32,
+        child: CircularProgressIndicator(strokeWidth: 3),
+      ),
+    ),
+  );
 }
 
 String? routeFor(String id, String label) {
@@ -4673,16 +5643,40 @@ String? routeFor(String id, String label) {
   if (label == '최신 시안 보기') return 'E05';
   if (label == '대화·자료 보기') return 'D03';
   if (label == '선택 시안 크게 보기') return 'D04';
-  if (label == '세트 A 선택') { preview.update(() => preview.candidate = 'A'); return 'E07'; }
+  if (label == '세트 A 선택') {
+    preview.update(() => preview.candidate = 'A');
+    return 'E07';
+  }
   const destinations = {
-    'A01':'A02','B07':'C01','B08':'C01','B09':'C01','C01':'C03','C02':'C03',
-    'C05':'C03','D04':'E05',
-    'E07':'E10','E08':'E05','E09':'E05',
-    'F03':'F05','F04':'F05',
-    'F12':'F02','F13':'G07','G01':'B02','G03':'D01','G04':'E01',
-    'G05':'E05','G06':'D01','G09':'E07','G10':'E01','G11':'E05',
+    'A01': 'A02',
+    'B07': 'C01',
+    'B08': 'C01',
+    'B09': 'C01',
+    'C01': 'C03',
+    'C02': 'C03',
+    'C05': 'C03',
+    'D04': 'E05',
+    'E07': 'E10',
+    'E08': 'E05',
+    'E09': 'E05',
+    'F03': 'F05',
+    'F04': 'F05',
+    'F12': 'F02',
+    'F13': 'G07',
+    'G01': 'B02',
+    'G03': 'D01',
+    'G04': 'E01',
+    'G05': 'E05',
+    'G06': 'D01',
+    'G09': 'E07',
+    'G10': 'E01',
+    'G11': 'E05',
   };
-  if (label.contains('돌아') || label.contains('다시 살펴') || label.contains('아직 받지')) return null;
+  if (label.contains('돌아') ||
+      label.contains('다시 살펴') ||
+      label.contains('아직 받지')) {
+    return null;
+  }
   if (id == 'C06') return preview.product == '일반 도장' ? 'E17' : 'E01';
   return destinations[id];
 }

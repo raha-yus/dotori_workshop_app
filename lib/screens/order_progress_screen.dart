@@ -11,11 +11,6 @@ import '../notion_ui/screens/e16_screen.dart' as received_ui;
 // 구매자가 주문 제작 및 배송 진행 상황을 확인하는 화면입니다.
 // 팀원이 제작한 E10~E16 UI를 재사용합니다.
 //
-// TODO: Order 모델과 AppMemory를 연결합니다.
-// TODO: 주문의 현재 진행 상태를 화면에 반영합니다.
-// TODO: 완성품 승인 정보를 저장합니다.
-// TODO: 배송 및 수령 완료 상태를 반영합니다.
-// TODO: StatusHistory 모델과 상태 변경 이력을 연결합니다.
 
 class OrderProgressScreen extends StatelessWidget {
   final String screenId;

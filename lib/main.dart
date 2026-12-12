@@ -14,7 +14,7 @@ import 'screens/checkout_screen.dart';
 import 'constants/app_constants.dart';
 import 'notion_ui/screen_registry.dart';
 import 'notion_ui/widgets/ui_kit.dart'
-    show dotoriTheme, appScreenBuilders, preview;
+    show dotoriTheme, appScreenBuilders, preview, uiCatalogEnabled;
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,6 +26,9 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 실제 앱에서는 개발용 UI 카탈로그 이동 버튼을 숨깁니다.
+    uiCatalogEnabled = false;
+
     // 실제 앱에서 사용할 화면 경로를 등록합니다.
     final routes = <String, WidgetBuilder>{
       ...screenBuilders,

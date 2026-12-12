@@ -12,6 +12,8 @@ class DotoriApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 별도 UI 검토 앱에서는 카탈로그 버튼과 기존 경로를 유지합니다.
+    uiCatalogEnabled = true;
     return MaterialApp(
       title: '도토리 공방',
       debugShowCheckedModeBanner: false,

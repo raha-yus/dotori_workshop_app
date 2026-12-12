@@ -9,9 +9,6 @@ import 'proposal_screen.dart';
 // 구매자와 판매자의 주문 관련 소통 화면입니다.
 // 팀원이 제작한 Notion UI를 재사용합니다.
 //
-// TODO: Message 모델과 AppMemory를 연결합니다.
-// TODO: 주문별 메시지 조회 및 전송 기능을 구현합니다.
-// TODO: 맞춤 도장의 진행 단계별 화면 연결을 구현합니다.
 
 class ConversationScreen extends StatelessWidget {
   final String role;

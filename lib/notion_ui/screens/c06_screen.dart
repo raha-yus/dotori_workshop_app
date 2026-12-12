@@ -15,7 +15,7 @@ class C06Screen extends StatelessWidget {
             const UiText("이제 공방과 함께 도장을 만들어봐요.",level: 0)
           ]),
       UiCard("그림 맞춤 도장",<Widget>[
-            const UiRow("주문번호","DT-001"),
+            UiRow("주문번호", preview.completedOrderId ?? "주문 정보를 찾을 수 없어요."),
             const UiRow("모의 결제 금액","22,000원")
           ]),
       const UiNote("소통방에서 샘플 자료와 설명을 올려주세요.")

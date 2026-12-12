@@ -9,7 +9,7 @@ class D01Screen extends StatelessWidget {
   Widget build(BuildContext context) => UiPage(
     id: "D01", title: "내 주문", mode: "page", action: "",
     children: <Widget>[
-      const UiTabs(<String>["전체","진행 중","도착"]),
+      const UiTabs(<String>["전체","진행 중","도착"], orderFilterScreenId: "D01"),
       UiCard("그림 맞춤 도장",<Widget>[
             const UiBadge("시안 확인 중"),
             const UiRow("주문번호","DT-001"),
